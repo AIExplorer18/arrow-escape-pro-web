@@ -1,0 +1,4327 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Arrow Escape Pro</title>
+    <meta
+      name="description"
+      content="Tap unblocked arrows to slide them out of the board in the right order."
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg-navy: #0b1221;
+        --bg-card: #111c33;
+        --bg-surface: #141f38;
+        --bg-surface-hover: #1b294a;
+        --bg-deep: #0d1629;
+        --border-subtle: rgba(51, 65, 85, 0.65);
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --text-dim: #64748b;
+        --sky: #38bdf8;
+        --sky-hover: #7dd3fc;
+        --amber: #fbbf24;
+        --amber-hover: #fcd34d;
+        --emerald: #34d399;
+        --emerald-hover: #6ee7b7;
+        --rose: #fb7185;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-navy);
+        color: var(--text-main);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior: none;
+        overflow: hidden;
+      }
+
+      button,
+      input {
+        font-family: inherit;
+      }
+
+      button {
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        border: 0;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      [role="button"]:focus-visible {
+        outline: 2px solid var(--sky);
+        outline-offset: 2px;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mono-tabular {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Keyframes */
+      @keyframes hintPulse {
+        0%,
+        100% {
+          opacity: 0.95;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.4;
+          transform: scale(1.03);
+        }
+      }
+
+      @keyframes skinPulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.72;
+        }
+      }
+
+      @keyframes skinShimmer {
+        0% {
+          stroke-dashoffset: 0;
+        }
+        100% {
+          stroke-dashoffset: -32;
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes pingSlow {
+        0% {
+          transform: scale(0.9);
+          opacity: 0.4;
+        }
+        75%,
+        100% {
+          transform: scale(1.4);
+          opacity: 0;
+        }
+      }
+
+      .animate-hint-pulse {
+        animation: hintPulse 1.15s ease-in-out infinite;
+        transform-origin: center;
+      }
+
+      .animate-skin-pulse {
+        animation: skinPulse 1.8s ease-in-out infinite;
+      }
+
+      .animate-skin-shimmer {
+        animation: skinShimmer 1.4s linear infinite;
+      }
+
+      .animate-ping-slow {
+        animation: pingSlow 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .animate-hint-pulse,
+        .animate-skin-pulse,
+        .animate-skin-shimmer,
+        .animate-ping-slow {
+          animation: none !important;
+        }
+      }
+
+      /* App Shell - fills any screen, stays centered */
+      #app {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        background:
+          radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.09), transparent 64%),
+          var(--bg-navy);
+      }
+
+      .screen-container {
+        width: 100%;
+        max-width: 500px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 12px 16px 14px;
+        margin: 0 auto;
+        min-height: 0;
+      }
+
+      /* Title Screen */
+      .title-scroll {
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        flex-shrink: 0;
+        gap: 8px;
+      }
+
+      .coin-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 12px;
+        background: rgba(251, 191, 36, 0.12);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        color: #fde68a;
+        font-weight: 800;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .icon-btn {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: var(--bg-surface);
+        border: 1px solid rgba(51, 65, 85, 0.55);
+        color: #cbd5e1;
+        cursor: pointer;
+        transition: background-color 150ms, color 150ms, transform 120ms, border-color 150ms;
+        flex-shrink: 0;
+      }
+
+      .icon-btn:hover {
+        color: #ffffff;
+        border-color: rgba(100, 116, 139, 0.7);
+      }
+
+      .icon-btn:active {
+        transform: scale(0.96);
+      }
+
+      .title-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        margin: auto 0;
+        padding: 12px 0;
+        width: 100%;
+      }
+
+      .emblem-svg {
+        width: clamp(86px, 16dvh, 128px);
+        height: clamp(86px, 16dvh, 128px);
+        margin-bottom: 14px;
+        filter: drop-shadow(0 14px 30px rgba(2, 6, 23, 0.75));
+      }
+
+      .title-heading {
+        margin: 0 0 8px;
+        font-size: clamp(26px, 4.5vw, 36px);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        line-height: 1.1;
+      }
+
+      .title-sub {
+        margin: 0 0 14px;
+        font-size: 14px;
+        color: #cbd5e1;
+        max-width: 310px;
+        line-height: 1.48;
+      }
+
+      .title-stats {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin-bottom: 18px;
+      }
+
+      .title-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        max-width: 340px;
+      }
+
+      .btn-primary {
+        width: 100%;
+        min-height: 52px;
+        padding: 12px 20px;
+        border-radius: 16px;
+        background: var(--sky);
+        color: #08101e;
+        font-weight: 800;
+        font-size: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+        transition: background-color 150ms, transform 120ms;
+      }
+
+      .btn-primary:hover {
+        background: var(--sky-hover);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.98);
+      }
+
+      .btn-daily {
+        width: 100%;
+        min-height: 50px;
+        padding: 10px 16px;
+        border-radius: 16px;
+        background: var(--bg-surface);
+        border: 1px solid rgba(251, 191, 36, 0.38);
+        color: var(--text-main);
+        font-weight: 700;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: background-color 150ms, transform 120ms;
+      }
+
+      .btn-daily:hover {
+        background: var(--bg-surface-hover);
+      }
+
+      .btn-daily:active {
+        transform: scale(0.98);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .btn-secondary {
+        min-height: 48px;
+        padding: 10px 12px;
+        border-radius: 16px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+        transition: background-color 150ms, transform 120ms;
+        white-space: nowrap;
+      }
+
+      .btn-secondary:hover {
+        background: var(--bg-surface-hover);
+      }
+
+      .btn-secondary:active {
+        transform: scale(0.98);
+      }
+
+      .btn-outline-muted {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 14px;
+        border-radius: 14px;
+        background: transparent;
+        border: 1px solid #1e293b;
+        color: #cbd5e1;
+        font-weight: 600;
+        font-size: 12.5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: background-color 150ms;
+      }
+
+      .btn-outline-muted:hover {
+        background: var(--bg-surface);
+      }
+
+      .title-footer {
+        margin: 8px 0 0;
+        font-size: 11px;
+        color: var(--text-dim);
+        text-align: center;
+        flex-shrink: 0;
+      }
+
+      /* Gameplay HUD */
+      .hud-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .hud-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+      }
+
+      .hud-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .hud-level-meta {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      .hud-level-title {
+        font-size: 17px;
+        font-weight: 800;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .hud-level-sub {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .hud-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .lives-pill {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 9px;
+        border-radius: 12px;
+        background: #121d34;
+        border: 1px solid rgba(51, 65, 85, 0.55);
+      }
+
+      .relax-banner {
+        text-align: center;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--emerald);
+        letter-spacing: 0.02em;
+      }
+
+      /* Game Board area */
+      .board-stage {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 0;
+      }
+
+      .game-board-wrap {
+        position: relative;
+        width: min(100%, 460px, calc(100dvh - 172px));
+        aspect-ratio: 1 / 1;
+        border-radius: 24px;
+        background: #111b30;
+        border: 1px solid rgba(51, 65, 85, 0.55);
+        box-shadow: 0 20px 50px rgba(3, 7, 18, 0.65);
+        padding: 8px;
+        transition: transform 140ms ease;
+      }
+
+      .game-board-wrap.shaking {
+        transform: translateX(6px);
+      }
+
+      .game-board-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        border-radius: 16px;
+        overflow: hidden;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .arrow-btn {
+        cursor: pointer;
+        outline: none;
+      }
+
+      .arrow-btn.disabled {
+        cursor: default;
+      }
+
+      /* Bottom Controls */
+      .bottom-controls {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding-top: 6px;
+        flex-shrink: 0;
+      }
+
+      .btn-control {
+        min-height: 50px;
+        padding: 10px 14px;
+        border-radius: 16px;
+        background: var(--bg-surface);
+        border: 1px solid rgba(51, 65, 85, 0.6);
+        color: #f1f5f9;
+        font-weight: 700;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: background-color 150ms, border-color 150ms, transform 120ms, opacity 150ms;
+      }
+
+      .btn-control:hover:not(:disabled) {
+        background: var(--bg-surface-hover);
+      }
+
+      .btn-control:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      .btn-control:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-control.hint-active {
+        background: rgba(250, 204, 21, 0.16);
+        border-color: rgba(250, 204, 21, 0.6);
+        color: #fef08a;
+        opacity: 1;
+      }
+
+      /* Compact landscape adjustments (e.g. rotated phones) */
+      @media (max-height: 540px) {
+        .screen-container {
+          padding: 8px 14px 8px;
+        }
+        .game-board-wrap {
+          width: min(92vw, calc(100dvh - 126px));
+          padding: 5px;
+          border-radius: 18px;
+        }
+        .icon-btn {
+          min-width: 40px;
+          min-height: 40px;
+        }
+        .btn-control {
+          min-height: 42px;
+          font-size: 13px;
+        }
+        .emblem-svg {
+          width: 68px;
+          height: 68px;
+          margin-bottom: 8px;
+        }
+        .title-sub {
+          margin-bottom: 8px;
+        }
+        .title-stats {
+          margin-bottom: 10px;
+        }
+      }
+
+      /* Modal Overlay */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(6, 11, 22, 0.85);
+        padding: 16px;
+        animation: fadeIn 150ms ease-out;
+      }
+
+      .modal-backdrop.z-top {
+        z-index: 70;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 410px;
+        max-height: 90dvh;
+        display: flex;
+        flex-direction: column;
+        border-radius: 24px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        padding: 20px;
+        box-shadow: 0 24px 64px rgba(2, 6, 23, 0.85);
+      }
+
+      .modal-card.shop-card {
+        max-width: 450px;
+      }
+
+      .modal-card.compact-card {
+        max-width: 372px;
+        text-align: center;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+        flex-shrink: 0;
+      }
+
+      .modal-header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .modal-icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      .modal-subtitle {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .modal-body-scroll {
+        overflow-y: auto;
+        min-height: 0;
+        flex: 1;
+        padding-right: 2px;
+      }
+
+      .outcome-badge {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 14px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .outcome-badge.win {
+        background: rgba(52, 211, 153, 0.15);
+        color: var(--emerald);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+      }
+
+      .outcome-badge.lose {
+        background: rgba(244, 63, 94, 0.15);
+        color: var(--rose);
+        border: 1px solid rgba(244, 63, 94, 0.35);
+      }
+
+      .outcome-title {
+        margin: 0 0 6px;
+        font-size: 24px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      .outcome-desc {
+        margin: 0 0 16px;
+        font-size: 14px;
+        color: #cbd5e1;
+        line-height: 1.45;
+      }
+
+      .panel-box {
+        border-radius: 16px;
+        background: var(--bg-deep);
+        border: 1px solid #1e293b;
+        padding: 14px;
+        margin-bottom: 14px;
+      }
+
+      .reward-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12.5px;
+        color: #cbd5e1;
+        margin-bottom: 8px;
+      }
+
+      .reward-row:last-child {
+        margin-bottom: 0;
+      }
+
+      .reward-total {
+        padding-top: 9px;
+        margin-top: 9px;
+        border-top: 1px solid #1e293b;
+        font-size: 14px;
+        font-weight: 800;
+        color: #ffffff;
+      }
+
+      .gift-card {
+        border-radius: 16px;
+        background: linear-gradient(
+          90deg,
+          rgba(245, 158, 11, 0.16),
+          rgba(217, 70, 239, 0.16),
+          rgba(56, 189, 248, 0.16)
+        );
+        border: 1px solid rgba(251, 191, 36, 0.42);
+        padding: 11px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: left;
+        margin-bottom: 14px;
+      }
+
+      .btn-amber {
+        width: 100%;
+        min-height: 48px;
+        padding: 11px 16px;
+        border-radius: 16px;
+        background: var(--amber);
+        color: #1a1002;
+        font-weight: 800;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: background-color 150ms, transform 120ms;
+      }
+
+      .btn-amber:hover:not(:disabled) {
+        background: var(--amber-hover);
+      }
+
+      .btn-amber:disabled {
+        background: rgba(251, 191, 36, 0.16);
+        border: 1px solid rgba(251, 191, 36, 0.36);
+        color: #fcd34d;
+        cursor: default;
+      }
+
+      .btn-emerald {
+        width: 100%;
+        min-height: 52px;
+        padding: 12px 18px;
+        border-radius: 16px;
+        background: var(--emerald);
+        color: #051b14;
+        font-weight: 800;
+        font-size: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgba(52, 211, 153, 0.25);
+        transition: background-color 150ms, transform 120ms;
+      }
+
+      .btn-emerald:hover {
+        background: var(--emerald-hover);
+      }
+
+      .stack-10 {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* Shop Grid */
+      .shop-grid {
+        display: grid;
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 10px;
+        overflow-y: auto;
+        min-height: 0;
+        flex: 1;
+        padding-right: 2px;
+      }
+
+      @media (min-width: 440px) {
+        .shop-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .skin-card {
+        border-radius: 16px;
+        padding: 12px;
+        background: #0f192e;
+        border: 1px solid #1e293b;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .skin-card.active {
+        background: #172645;
+        border-color: var(--sky);
+      }
+
+      .skin-preview-svg {
+        width: 100%;
+        height: 48px;
+        border-radius: 10px;
+        background: var(--bg-deep);
+        border: 1px solid #1e293b;
+        display: block;
+      }
+
+      .btn-free-unlock {
+        min-height: 44px;
+        padding: 8px;
+        border-radius: 12px;
+        background: rgba(52, 211, 153, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.42);
+        color: #6ee7b7;
+        font-weight: 700;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        cursor: pointer;
+      }
+
+      .btn-free-unlock:hover {
+        background: rgba(52, 211, 153, 0.24);
+      }
+
+      /* Calendar & Badges */
+      .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .calendar-day {
+        aspect-ratio: 1 / 1;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        background: #15213b;
+        border: 1px solid #1e293b;
+        color: var(--text-dim);
+      }
+
+      .calendar-day.done {
+        background: rgba(52, 211, 153, 0.22);
+        border-color: var(--emerald);
+        color: #a7f3d0;
+      }
+
+      .calendar-day.next {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: var(--sky);
+        color: #bae6fd;
+      }
+
+      .badge-card {
+        border-radius: 16px;
+        padding: 14px;
+        border: 1px solid #1e293b;
+        background: #0d1526;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        opacity: 0.72;
+        filter: grayscale(1);
+      }
+
+      .badge-card.earned {
+        background: #172542;
+        border-color: rgba(100, 116, 139, 0.75);
+        opacity: 1;
+        filter: none;
+      }
+
+      /* Level picker */
+      .level-picker-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        max-height: 290px;
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+
+      .level-tile {
+        min-height: 48px;
+        border-radius: 12px;
+        font-weight: 800;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #334155;
+        background: #172645;
+        color: #e2e8f0;
+        cursor: pointer;
+      }
+
+      .level-tile.current {
+        background: var(--sky);
+        border-color: #7dd3fc;
+        color: #08101e;
+      }
+
+      .level-tile.completed {
+        border-color: rgba(52, 211, 153, 0.45);
+        color: #6ee7b7;
+      }
+
+      .level-tile:disabled {
+        background: #0c1426;
+        border-color: rgba(30, 41, 59, 0.8);
+        color: #475569;
+        cursor: not-allowed;
+      }
+
+      .jump-form {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-shrink: 0;
+      }
+
+      .jump-input {
+        flex: 1;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 12px;
+        background: var(--bg-deep);
+        border: 1px solid #334155;
+        color: #ffffff;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app" aria-label="Arrow Escape Pro"></main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* =========================================================
+         * 1. SAFE STORAGE (Works with or without localStorage)
+         * ========================================================= */
+        var memoryFallback = {};
+        function safeGetItem(key) {
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              return window.localStorage.getItem(key);
+            }
+          } catch (_err) {
+            // Fall through to in-memory store
+          }
+          return Object.prototype.hasOwnProperty.call(memoryFallback, key)
+            ? memoryFallback[key]
+            : null;
+        }
+
+        function safeSetItem(key, value) {
+          memoryFallback[key] = value;
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              window.localStorage.setItem(key, value);
+            }
+          } catch (_err) {
+            // Ignore quota or sandboxed storage errors
+          }
+        }
+
+        /* =========================================================
+         * 2. CONSTANTS & SVG ICONS (Zero External Assets)
+         * ========================================================= */
+        var STORAGE_KEY = 'arrow_escape_pro_progress_v2';
+        var LEGACY_STORAGE_KEY = 'arrow_escape_pro_progress_v1';
+        var MAX_LIVES = 3;
+        var BOARD_SVG_SIZE = 400;
+        var SHOP_BATCH_SIZE = 20;
+        var RANDOM_SKIN_PRICE = 120;
+
+        var ARROW_PALETTE = [
+          '#38BDF8',
+          '#FF6B6B',
+          '#34D399',
+          '#FBBF24',
+          '#A78BFA',
+          '#FB923C',
+          '#F472B6',
+        ];
+
+        var DIR_VECTORS = {
+          UP: { x: 0, y: -1 },
+          DOWN: { x: 0, y: 1 },
+          LEFT: { x: -1, y: 0 },
+          RIGHT: { x: 1, y: 0 },
+        };
+        var ALL_DIRECTIONS = ['UP', 'DOWN', 'LEFT', 'RIGHT'];
+
+        var ALLOWED_STREAK_GOALS = [7, 14, 21, 28, 56, 84];
+        var DAILY_MISSION_TARGET_LEVELS = 3;
+        var DAILY_MISSION_COINS_REWARD = 50;
+
+        var BADGE_DEFINITIONS = [
+          {
+            id: 'bronze',
+            name: 'Bronze',
+            daysRequired: 7,
+            bonusCoins: 70,
+            primaryColor: '#D97736',
+            secondaryColor: '#F59E0B',
+            description: 'Complete a 7-day daily streak',
+          },
+          {
+            id: 'silver',
+            name: 'Silver',
+            daysRequired: 14,
+            bonusCoins: 140,
+            primaryColor: '#CBD5E1',
+            secondaryColor: '#94A3B8',
+            description: 'Complete a 14-day daily streak',
+          },
+          {
+            id: 'gold',
+            name: 'Gold',
+            daysRequired: 21,
+            bonusCoins: 210,
+            primaryColor: '#FBBF24',
+            secondaryColor: '#FDE047',
+            description: 'Complete a 21-day daily streak',
+          },
+          {
+            id: 'platinum',
+            name: 'Platinum',
+            daysRequired: 28,
+            bonusCoins: 280,
+            primaryColor: '#67E8F9',
+            secondaryColor: '#E0F2FE',
+            description: 'Complete a 28-day daily streak',
+          },
+          {
+            id: 'diamond',
+            name: 'Diamond',
+            daysRequired: 56,
+            bonusCoins: 560,
+            primaryColor: '#38BDF8',
+            secondaryColor: '#818CF8',
+            description: 'Complete a 56-day daily streak',
+          },
+          {
+            id: 'legend',
+            name: 'Legend',
+            daysRequired: 84,
+            bonusCoins: 840,
+            primaryColor: '#C084FC',
+            secondaryColor: '#F472B6',
+            description: 'Complete an 84-day daily streak',
+          },
+        ];
+
+        function svgCoin(size) {
+          var s = size || 15;
+          return (
+            '<svg width="' +
+            s +
+            '" height="' +
+            s +
+            '" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0">' +
+            '<circle cx="12" cy="12" r="10" fill="#FBBF24" stroke="#F59E0B" stroke-width="1.5"/>' +
+            '<circle cx="12" cy="12" r="7" fill="none" stroke="#FEF3C7" stroke-width="1.2" opacity="0.65"/>' +
+            '<text x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#78350F">$</text>' +
+            '</svg>'
+          );
+        }
+
+        function iconSvg(name, size) {
+          var s = size || 18;
+          var common =
+            'width="' +
+            s +
+            '" height="' +
+            s +
+            '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"';
+          switch (name) {
+            case 'play':
+              return '<svg ' + common + '><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none"/></svg>';
+            case 'volume-on':
+              return '<svg ' + common + '><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+            case 'volume-off':
+              return '<svg ' + common + '><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+            case 'home':
+              return '<svg ' + common + '><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>';
+            case 'calendar':
+              return '<svg ' + common + '><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+            case 'palette':
+              return '<svg ' + common + '><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.68 0-.43-.17-.83-.44-1.12-.29-.3-.43-.7-.43-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6 17.46 2 12 2z"/></svg>';
+            case 'award':
+              return '<svg ' + common + '><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>';
+            case 'grid':
+              return '<svg ' + common + '><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>';
+            case 'x':
+              return '<svg ' + common + '><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+            case 'bulb':
+              return '<svg ' + common + '><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>';
+            case 'restart':
+              return '<svg ' + common + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+            case 'check':
+              return '<svg ' + common + '><polyline points="20 6 9 17 4 12"/></svg>';
+            case 'check-circle':
+              return '<svg ' + common + '><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+            case 'heart-crack':
+              return '<svg ' + common + '><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="m12 13-1-1 2-2-3-3 2-2"/></svg>';
+            case 'arrow-right':
+              return '<svg ' + common + '><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+            case 'gift':
+              return '<svg ' + common + '><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
+            case 'shuffle':
+              return '<svg ' + common + '><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>';
+            case 'flame':
+              return '<svg ' + common + '><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+            case 'lock':
+              return '<svg ' + common + '><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+            case 'sparkles':
+              return '<svg ' + common + '><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>';
+            default:
+              return '';
+          }
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        /* =========================================================
+         * 3. SOUND ENGINE (Web Audio API)
+         * ========================================================= */
+        var SoundEngine = {
+          ctx: null,
+          muted: false,
+          getContext: function () {
+            if (this.muted || typeof window === 'undefined') return null;
+            try {
+              var AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              if (!this.ctx) this.ctx = new AudioCtx();
+              if (this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(function () {});
+              }
+              return this.ctx;
+            } catch (_err) {
+              return null;
+            }
+          },
+          playSlide: function (comboStep) {
+            var ctx = this.getContext();
+            if (!ctx) return;
+            try {
+              var now = ctx.currentTime;
+              var osc = ctx.createOscillator();
+              var gain = ctx.createGain();
+              var baseFreq = 360 + Math.min(comboStep || 0, 8) * 32;
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(baseFreq, now);
+              osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.14);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.19);
+            } catch (_err) {}
+          },
+          playBlocked: function () {
+            var ctx = this.getContext();
+            if (!ctx) return;
+            try {
+              var now = ctx.currentTime;
+              var osc = ctx.createOscillator();
+              var gain = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(175, now);
+              osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.21);
+            } catch (_err) {}
+          },
+          playHint: function () {
+            var ctx = this.getContext();
+            if (!ctx) return;
+            try {
+              var now = ctx.currentTime;
+              var osc = ctx.createOscillator();
+              var gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(587.33, now);
+              osc.frequency.setValueAtTime(783.99, now + 0.07);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.09, now + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.23);
+            } catch (_err) {}
+          },
+          playVictory: function () {
+            var ctx = this.getContext();
+            if (!ctx) return;
+            try {
+              var notes = [523.25, 659.25, 783.99, 1046.5];
+              var now = ctx.currentTime;
+              notes.forEach(function (freq, idx) {
+                var start = now + idx * 0.075;
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, start);
+                gain.gain.setValueAtTime(0.001, start);
+                gain.gain.linearRampToValueAtTime(0.1, start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(start);
+                osc.stop(start + 0.32);
+              });
+            } catch (_err) {}
+          },
+          playGameOver: function () {
+            var ctx = this.getContext();
+            if (!ctx) return;
+            try {
+              var notes = [329.63, 277.18, 220];
+              var now = ctx.currentTime;
+              notes.forEach(function (freq, idx) {
+                var start = now + idx * 0.11;
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, start);
+                gain.gain.setValueAtTime(0.001, start);
+                gain.gain.linearRampToValueAtTime(0.11, start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.26);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(start);
+                osc.stop(start + 0.28);
+              });
+            } catch (_err) {}
+          },
+        };
+
+        /* =========================================================
+         * 4. GAME ENGINE & INFINITE SEEDED LEVEL GENERATOR
+         * ========================================================= */
+        function pointKey(p) {
+          return p.x + ',' + p.y;
+        }
+
+        function getArrowHead(arrow) {
+          return arrow.cells[arrow.cells.length - 1];
+        }
+
+        function getRayCells(head, dir, gridSize) {
+          var vec = DIR_VECTORS[dir];
+          var ray = [];
+          var cx = head.x + vec.x;
+          var cy = head.y + vec.y;
+          while (cx >= 0 && cx < gridSize && cy >= 0 && cy < gridSize) {
+            ray.push({ x: cx, y: cy });
+            cx += vec.x;
+            cy += vec.y;
+          }
+          return ray;
+        }
+
+        function findBlockingInfo(arrow, allArrows, gridSize) {
+          var cellOwner = new Map();
+          for (var i = 0; i < allArrows.length; i++) {
+            var other = allArrows[i];
+            for (var j = 0; j < other.cells.length; j++) {
+              cellOwner.set(pointKey(other.cells[j]), other.id);
+            }
+          }
+          var head = getArrowHead(arrow);
+          var ray = getRayCells(head, arrow.dir, gridSize);
+          for (var k = 0; k < ray.length; k++) {
+            var cell = ray[k];
+            var ownerId = cellOwner.get(pointKey(cell));
+            if (ownerId) {
+              return {
+                blocked: true,
+                blockerId: ownerId,
+                blockerCell: cell,
+                distanceCells: k + 1,
+              };
+            }
+          }
+          return {
+            blocked: false,
+            blockerId: null,
+            blockerCell: null,
+            distanceCells: ray.length + 1,
+          };
+        }
+
+        function isArrowClear(arrow, allArrows, gridSize) {
+          return !findBlockingInfo(arrow, allArrows, gridSize).blocked;
+        }
+
+        function getSafeArrowIds(arrows, gridSize) {
+          var ids = [];
+          for (var i = 0; i < arrows.length; i++) {
+            if (isArrowClear(arrows[i], arrows, gridSize)) {
+              ids.push(arrows[i].id);
+            }
+          }
+          return ids;
+        }
+
+        function findHintArrowId(arrows, gridSize) {
+          var safeIds = getSafeArrowIds(arrows, gridSize);
+          if (safeIds.length === 0) return null;
+          if (safeIds.length === 1) return safeIds[0];
+          var bestId = safeIds[0];
+          var bestNewlyUnblocked = -1;
+          for (var i = 0; i < safeIds.length; i++) {
+            var candidateId = safeIds[i];
+            var remaining = arrows.filter(function (a) {
+              return a.id !== candidateId;
+            });
+            var newlySafeCount = getSafeArrowIds(remaining, gridSize).length;
+            if (newlySafeCount > bestNewlyUnblocked) {
+              bestNewlyUnblocked = newlySafeCount;
+              bestId = candidateId;
+            }
+          }
+          return bestId;
+        }
+
+        function solvePuzzle(arrows, gridSize) {
+          var remaining = arrows.slice();
+          var order = [];
+          while (remaining.length > 0) {
+            var clearArrow = null;
+            for (var i = 0; i < remaining.length; i++) {
+              if (isArrowClear(remaining[i], remaining, gridSize)) {
+                clearArrow = remaining[i];
+                break;
+              }
+            }
+            if (!clearArrow) return null;
+            order.push(clearArrow.id);
+            remaining = remaining.filter(function (a) {
+              return a.id !== clearArrow.id;
+            });
+          }
+          return order;
+        }
+
+        function createRng(seed) {
+          var a = seed >>> 0;
+          return function () {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            var t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function shuffleInPlace(arr, rng) {
+          for (var i = arr.length - 1; i > 0; i--) {
+            var j = Math.floor(rng() * (i + 1));
+            var tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+          }
+          return arr;
+        }
+
+        function getLevelSpec(levelNumber) {
+          var safeLevel = Math.max(1, Math.floor(levelNumber));
+          var isRelaxLevel = safeLevel % 10 === 0;
+          var baseGrid = Math.min(14, 5 + Math.floor((safeLevel - 1) / 4));
+          var gridSize = isRelaxLevel ? Math.max(5, baseGrid - 1) : baseGrid;
+          var totalCells = gridSize * gridSize;
+
+          var rawMinLen =
+            safeLevel <= 3
+              ? 2
+              : safeLevel <= 15
+              ? 3
+              : Math.min(5, 3 + Math.floor((safeLevel - 15) / 25));
+          var rawMaxLen = Math.min(11, 4 + Math.floor((safeLevel - 1) / 6));
+          var minLen = isRelaxLevel ? Math.max(2, rawMinLen - 1) : rawMinLen;
+          var maxLen = isRelaxLevel
+            ? Math.max(minLen + 1, Math.floor(rawMaxLen * 0.75))
+            : Math.max(minLen + 1, rawMaxLen);
+
+          var baseTarget =
+            safeLevel === 1
+              ? 6
+              : safeLevel === 2
+              ? 8
+              : Math.floor(5 + safeLevel * 0.85 + Math.log2(safeLevel) * 1.5);
+
+          var maxSolvableTarget = Math.max(6, Math.floor(totalCells * 0.42));
+          var normalTarget = Math.min(maxSolvableTarget, Math.min(58, baseTarget));
+          var targetArrows = isRelaxLevel
+            ? Math.max(5, Math.floor(normalTarget * 0.7))
+            : normalTarget;
+
+          return {
+            gridSize: gridSize,
+            targetArrows: targetArrows,
+            minLen: minLen,
+            maxLen: maxLen,
+            isRelaxLevel: isRelaxLevel,
+          };
+        }
+
+        function countBends(cells) {
+          var bends = 0;
+          for (var i = 2; i < cells.length; i++) {
+            var dx1 = cells[i - 1].x - cells[i - 2].x;
+            var dy1 = cells[i - 1].y - cells[i - 2].y;
+            var dx2 = cells[i].x - cells[i - 1].x;
+            var dy2 = cells[i].y - cells[i - 1].y;
+            if (dx1 !== dx2 || dy1 !== dy2) bends++;
+          }
+          return bends;
+        }
+
+        function assignDistinctColors(arrows, rng) {
+          var cellToIdx = new Map();
+          arrows.forEach(function (arrow, idx) {
+            arrow.cells.forEach(function (c) {
+              cellToIdx.set(pointKey(c), idx);
+            });
+          });
+          var assigned = new Array(arrows.length).fill('');
+          var colorUsage = new Map();
+          ARROW_PALETTE.forEach(function (col) {
+            colorUsage.set(col, 0);
+          });
+
+          for (var idx = 0; idx < arrows.length; idx++) {
+            var neighborColors = new Set();
+            arrows[idx].cells.forEach(function (cell) {
+              ALL_DIRECTIONS.forEach(function (dir) {
+                var vec = DIR_VECTORS[dir];
+                var nIdx = cellToIdx.get(pointKey({ x: cell.x + vec.x, y: cell.y + vec.y }));
+                if (nIdx !== undefined && nIdx !== idx && assigned[nIdx]) {
+                  neighborColors.add(assigned[nIdx]);
+                }
+              });
+            });
+            var candidates = ARROW_PALETTE.filter(function (c) {
+              return !neighborColors.has(c);
+            });
+            var pool = candidates.length > 0 ? candidates : ARROW_PALETTE.slice();
+            pool.sort(function (a, b) {
+              return (colorUsage.get(a) || 0) - (colorUsage.get(b) || 0);
+            });
+            var minUse = colorUsage.get(pool[0]) || 0;
+            var tied = pool.filter(function (c) {
+              return (colorUsage.get(c) || 0) === minUse;
+            });
+            var chosen = tied[Math.floor(rng() * tied.length)];
+            assigned[idx] = chosen;
+            colorUsage.set(chosen, (colorUsage.get(chosen) || 0) + 1);
+          }
+
+          return arrows.map(function (arrow, idx) {
+            return {
+              id: arrow.id,
+              cells: arrow.cells,
+              dir: arrow.dir,
+              color: assigned[idx],
+            };
+          });
+        }
+
+        function buildReversePeelPuzzle(level, spec, seedOffset) {
+          var seed =
+            (Math.imul(level, 2654435761) ^ Math.imul(seedOffset + 1, 1013904223)) >>> 0;
+          var rng = createRng(seed);
+          var gridSize = spec.gridSize;
+          var targetArrows = spec.targetArrows;
+          var minLen = spec.minLen;
+          var maxLen = spec.maxLen;
+
+          var occupied = new Set();
+          var placed = [];
+          var earlierRays = [];
+          var rayCoverageCount = new Map();
+          var totalDependencies = 0;
+
+          var anchorSampleLimit = gridSize >= 11 ? 22 : 36;
+          var walksPerAnchor = gridSize >= 11 ? 1 : 2;
+
+          for (var step = 0; step < targetArrows; step++) {
+            var anchors = [];
+            for (var y = 0; y < gridSize; y++) {
+              for (var x = 0; x < gridSize; x++) {
+                if (occupied.has(pointKey({ x: x, y: y }))) continue;
+                for (var di = 0; di < ALL_DIRECTIONS.length; di++) {
+                  var dir = ALL_DIRECTIONS[di];
+                  var vec = DIR_VECTORS[dir];
+                  var nx = x - vec.x;
+                  var ny = y - vec.y;
+                  if (nx < 0 || nx >= gridSize || ny < 0 || ny >= gridSize) continue;
+                  if (occupied.has(pointKey({ x: nx, y: ny }))) continue;
+
+                  var ray = getRayCells({ x: x, y: y }, dir, gridSize);
+                  var rayBlocked = false;
+                  var rayKeys = new Set();
+                  for (var ri = 0; ri < ray.length; ri++) {
+                    var rk = pointKey(ray[ri]);
+                    if (occupied.has(rk)) {
+                      rayBlocked = true;
+                      break;
+                    }
+                    rayKeys.add(rk);
+                  }
+                  if (!rayBlocked) {
+                    anchors.push({
+                      head: { x: x, y: y },
+                      neck: { x: nx, y: ny },
+                      dir: dir,
+                      rayKeys: rayKeys,
+                    });
+                  }
+                }
+              }
+            }
+
+            if (anchors.length === 0) break;
+            shuffleInPlace(anchors, rng);
+            var sampleAnchors = anchors.slice(0, Math.min(anchors.length, anchorSampleLimit));
+            var candidates = [];
+
+            for (var ai = 0; ai < sampleAnchors.length; ai++) {
+              var anchor = sampleAnchors[ai];
+              for (var attempt = 0; attempt < walksPerAnchor; attempt++) {
+                var desiredLen = minLen + Math.floor(rng() * (maxLen - minLen + 1));
+                var reverseCells = [anchor.head, anchor.neck];
+                var localSet = new Set([pointKey(anchor.head), pointKey(anchor.neck)]);
+                var prevDir = anchor.dir;
+
+                while (reverseCells.length < desiredLen) {
+                  var curr = reverseCells[reverseCells.length - 1];
+                  var neighbors = [];
+                  for (var dj = 0; dj < ALL_DIRECTIONS.length; dj++) {
+                    var d = ALL_DIRECTIONS[dj];
+                    var v = DIR_VECTORS[d];
+                    var px = curr.x + v.x;
+                    var py = curr.y + v.y;
+                    if (px < 0 || px >= gridSize || py < 0 || py >= gridSize) continue;
+                    var pk = pointKey({ x: px, y: py });
+                    if (occupied.has(pk) || localSet.has(pk) || anchor.rayKeys.has(pk)) continue;
+                    var weight = 1;
+                    if (d !== prevDir) weight += 1.6;
+                    var covered = rayCoverageCount.get(pk) || 0;
+                    if (covered > 0) weight += 3.5 * Math.min(covered, 3);
+                    neighbors.push({ pt: { x: px, y: py }, stepDir: d, weight: weight });
+                  }
+                  if (neighbors.length === 0) break;
+                  var totalWeight = 0;
+                  for (var ni = 0; ni < neighbors.length; ni++) totalWeight += neighbors[ni].weight;
+                  var r = rng() * totalWeight;
+                  var picked = neighbors[0];
+                  for (var nk = 0; nk < neighbors.length; nk++) {
+                    r -= neighbors[nk].weight;
+                    if (r <= 0) {
+                      picked = neighbors[nk];
+                      break;
+                    }
+                  }
+                  reverseCells.push(picked.pt);
+                  localSet.add(pointKey(picked.pt));
+                  prevDir = picked.stepDir;
+                }
+
+                var cells = reverseCells.reverse();
+                var blockedEarlierCount = 0;
+                for (var ei = 0; ei < earlierRays.length; ei++) {
+                  var raySet = earlierRays[ei];
+                  var hits = false;
+                  for (var ci = 0; ci < cells.length; ci++) {
+                    if (raySet.has(pointKey(cells[ci]))) {
+                      hits = true;
+                      break;
+                    }
+                  }
+                  if (hits) blockedEarlierCount++;
+                }
+
+                var bends = countBends(cells);
+                var centerDist =
+                  Math.abs(anchor.head.x - (gridSize - 1) / 2) +
+                  Math.abs(anchor.head.y - (gridSize - 1) / 2);
+                var interiorBonus = step === 0 ? Math.max(0, 4 - centerDist) * 2 : 0;
+
+                var score =
+                  blockedEarlierCount * 9 +
+                  bends * 3.5 +
+                  cells.length * 1.8 +
+                  interiorBonus +
+                  rng() * 1.2;
+
+                candidates.push({
+                  cells: cells,
+                  dir: anchor.dir,
+                  score: score,
+                  blockedEarlierCount: blockedEarlierCount,
+                });
+              }
+            }
+
+            if (candidates.length === 0) break;
+            candidates.sort(function (a, b) {
+              return b.score - a.score;
+            });
+            var chosen = candidates[0];
+            var arrow = {
+              id: 'arrow-' + level + '-' + (step + 1),
+              cells: chosen.cells,
+              dir: chosen.dir,
+              color: ARROW_PALETTE[step % ARROW_PALETTE.length],
+            };
+            placed.push(arrow);
+            chosen.cells.forEach(function (c) {
+              occupied.add(pointKey(c));
+            });
+            var arrowRay = getRayCells(getArrowHead(arrow), arrow.dir, gridSize);
+            var arrowRaySet = new Set();
+            arrowRay.forEach(function (rc) {
+              var rk = pointKey(rc);
+              arrowRaySet.add(rk);
+              rayCoverageCount.set(rk, (rayCoverageCount.get(rk) || 0) + 1);
+            });
+            earlierRays.push(arrowRaySet);
+            totalDependencies += chosen.blockedEarlierCount;
+          }
+
+          return {
+            arrows: assignDistinctColors(placed, rng),
+            dependencyScore: totalDependencies,
+          };
+        }
+
+        function generateLevel(levelNumber) {
+          var safeLevel = Math.max(1, Math.floor(levelNumber));
+          var spec = getLevelSpec(safeLevel);
+          var attempts = spec.gridSize >= 11 ? 2 : 5;
+          var bestResult = null;
+
+          for (var seedOffset = 0; seedOffset < attempts; seedOffset++) {
+            var attempt = buildReversePeelPuzzle(safeLevel, spec, seedOffset);
+            var solution = solvePuzzle(attempt.arrows, spec.gridSize);
+            if (!solution) continue;
+            var totalCells = attempt.arrows.reduce(function (sum, a) {
+              return sum + a.cells.length;
+            }, 0);
+            var rank =
+              attempt.arrows.length * 14 + attempt.dependencyScore * 8 + totalCells;
+            if (!bestResult || rank > bestResult.rank) {
+              bestResult = { arrows: attempt.arrows, rank: rank };
+            }
+          }
+
+          if (bestResult && bestResult.arrows.length >= 2) {
+            return {
+              level: safeLevel,
+              gridSize: spec.gridSize,
+              isRelaxLevel: spec.isRelaxLevel,
+              arrows: bestResult.arrows,
+            };
+          }
+
+          return {
+            level: safeLevel,
+            gridSize: spec.gridSize,
+            isRelaxLevel: spec.isRelaxLevel,
+            arrows: [
+              {
+                id: 'arrow-' + safeLevel + '-fb1',
+                cells: [
+                  { x: 1, y: 1 },
+                  { x: 1, y: 2 },
+                  { x: 2, y: 2 },
+                ],
+                dir: 'RIGHT',
+                color: ARROW_PALETTE[0],
+              },
+              {
+                id: 'arrow-' + safeLevel + '-fb2',
+                cells: [
+                  { x: 3, y: 1 },
+                  { x: 3, y: 2 },
+                  { x: 3, y: 3 },
+                ],
+                dir: 'DOWN',
+                color: ARROW_PALETTE[1],
+              },
+            ],
+          };
+        }
+
+        /* =========================================================
+         * 5. SVG PATH GEOMETRY & SMOOTH SNAKE SLICING
+         * ========================================================= */
+        function directionToAngleDeg(dir) {
+          if (dir === 'RIGHT') return 0;
+          if (dir === 'DOWN') return 90;
+          if (dir === 'LEFT') return 180;
+          return -90;
+        }
+
+        function cellsToPixels(cells, cellSize, padding) {
+          return cells.map(function (c) {
+            return {
+              x: padding + (c.x + 0.5) * cellSize,
+              y: padding + (c.y + 0.5) * cellSize,
+            };
+          });
+        }
+
+        function buildRoundedPolyline(pts, cornerRadius) {
+          if (pts.length <= 2) return pts.slice();
+          var out = [pts[0]];
+          var steps = 6;
+          for (var i = 1; i < pts.length - 1; i++) {
+            var prev = pts[i - 1];
+            var curr = pts[i];
+            var next = pts[i + 1];
+            var v1x = curr.x - prev.x;
+            var v1y = curr.y - prev.y;
+            var len1 = Math.hypot(v1x, v1y);
+            var v2x = next.x - curr.x;
+            var v2y = next.y - curr.y;
+            var len2 = Math.hypot(v2x, v2y);
+            if (len1 === 0 || len2 === 0) {
+              out.push(curr);
+              continue;
+            }
+            var r = Math.min(cornerRadius, len1 * 0.45, len2 * 0.45);
+            var pStart = {
+              x: curr.x - (v1x / len1) * r,
+              y: curr.y - (v1y / len1) * r,
+            };
+            var pEnd = {
+              x: curr.x + (v2x / len2) * r,
+              y: curr.y + (v2y / len2) * r,
+            };
+            out.push(pStart);
+            for (var s = 1; s < steps; s++) {
+              var t = s / steps;
+              var omt = 1 - t;
+              out.push({
+                x: omt * omt * pStart.x + 2 * omt * t * curr.x + t * t * pEnd.x,
+                y: omt * omt * pStart.y + 2 * omt * t * curr.y + t * t * pEnd.y,
+              });
+            }
+            out.push(pEnd);
+          }
+          out.push(pts[pts.length - 1]);
+          return out;
+        }
+
+        function polylineLength(pts) {
+          var len = 0;
+          for (var i = 1; i < pts.length; i++) {
+            len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+          }
+          return len;
+        }
+
+        function slicePolyline(pts, startDist, endDist) {
+          if (pts.length < 2 || endDist <= startDist) return [];
+          var result = [];
+          var accum = 0;
+          for (var i = 1; i < pts.length; i++) {
+            var a = pts[i - 1];
+            var b = pts[i];
+            var segLen = Math.hypot(b.x - a.x, b.y - a.y);
+            if (segLen === 0) continue;
+            var segStart = accum;
+            var segEnd = accum + segLen;
+            accum = segEnd;
+            if (segEnd < startDist || segStart > endDist) continue;
+            var t0 = Math.max(0, (startDist - segStart) / segLen);
+            var t1 = Math.min(1, (endDist - segStart) / segLen);
+            var p0 = { x: a.x + (b.x - a.x) * t0, y: a.y + (b.y - a.y) * t0 };
+            var p1 = { x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1 };
+            if (result.length === 0) {
+              result.push(p0);
+            } else {
+              var last = result[result.length - 1];
+              if (Math.hypot(last.x - p0.x, last.y - p0.y) > 0.01) result.push(p0);
+            }
+            if (Math.hypot(p1.x - p0.x, p1.y - p0.y) > 0.01) result.push(p1);
+          }
+          return result;
+        }
+
+        function pointsToSvgPath(pts) {
+          if (pts.length === 0) return '';
+          var d = 'M ' + pts[0].x.toFixed(2) + ' ' + pts[0].y.toFixed(2);
+          for (var i = 1; i < pts.length; i++) {
+            d += ' L ' + pts[i].x.toFixed(2) + ' ' + pts[i].y.toFixed(2);
+          }
+          return d;
+        }
+
+        function computeArrowVisual(arrow, gridSize, cellSize, padding, forwardOffsetPx) {
+          var basePixels = cellsToPixels(arrow.cells, cellSize, padding);
+          var roundedBody = buildRoundedPolyline(basePixels, cellSize * 0.28);
+          var bodyLen = polylineLength(roundedBody);
+          var vec = DIR_VECTORS[arrow.dir];
+          var boardPx = padding * 2 + gridSize * cellSize;
+          var exitDistPx = boardPx + cellSize * 2;
+          var headPt = roundedBody[roundedBody.length - 1];
+          var extended = roundedBody.concat([
+            {
+              x: headPt.x + vec.x * exitDistPx,
+              y: headPt.y + vec.y * exitDistPx,
+            },
+          ]);
+          var tipInset = cellSize * 0.14;
+          var startDist = Math.max(0, forwardOffsetPx);
+          var endDist = Math.max(startDist, bodyLen - tipInset + forwardOffsetPx);
+          var sliced = slicePolyline(extended, startDist, endDist);
+          var arrowHeadCenterDist = bodyLen + forwardOffsetPx;
+          var headSlice = slicePolyline(
+            extended,
+            Math.max(0, arrowHeadCenterDist - 1),
+            arrowHeadCenterDist
+          );
+          var headPos =
+            headSlice.length > 0
+              ? headSlice[headSlice.length - 1]
+              : {
+                  x: headPt.x + vec.x * forwardOffsetPx,
+                  y: headPt.y + vec.y * forwardOffsetPx,
+                };
+          return {
+            pathD: pointsToSvgPath(sliced),
+            headPos: headPos,
+            headAngleDeg: directionToAngleDeg(arrow.dir),
+            visible: sliced.length >= 2,
+            bodyLen: bodyLen,
+          };
+        }
+
+        /* =========================================================
+         * 6. INFINITE ARROW SKINS SYSTEM
+         * ========================================================= */
+        var HANDMADE_SKINS = [
+          {
+            id: 'classic',
+            styleNumber: 1,
+            name: 'Classic',
+            priceCoins: 0,
+            description: 'Clean, bright matte arrows',
+            palette: ['#38BDF8', '#FF6B6B', '#34D399', '#FBBF24', '#A78BFA', '#FB923C', '#F472B6'],
+            gradientColors: ['#38BDF8', '#FF6B6B'],
+            thicknessScale: 1,
+            lineStyle: 'solid',
+            arrowheadShape: 'triangle',
+            patternOrAnimation: 'none',
+            outlineColor: '#09101D',
+            spineColor: '#FFFFFF',
+            spineOpacity: 0.28,
+          },
+          {
+            id: 'neon',
+            styleNumber: 2,
+            name: 'Neon',
+            priceCoins: 50,
+            description: 'Electric cyber tubes with bright cores',
+            palette: ['#00F5D4', '#FF2A85', '#FEE440', '#00BBF9', '#B5179E', '#72EFDD', '#FF5400'],
+            gradientColors: ['#00F5D4', '#FF2A85'],
+            thicknessScale: 1,
+            lineStyle: 'glowing',
+            arrowheadShape: 'triangle',
+            patternOrAnimation: 'pulse',
+            outlineColor: '#050814',
+            spineColor: '#FFFFFF',
+            spineOpacity: 0.65,
+            outerGlowColor: 'self',
+          },
+          {
+            id: 'gold',
+            styleNumber: 3,
+            name: 'Gold',
+            priceCoins: 80,
+            description: 'Burnished bullion & warm champagne',
+            palette: ['#FBBF24', '#F59E0B', '#FDE047', '#D97706', '#FCD34D', '#EAB308', '#CA8A04'],
+            gradientColors: ['#FDE047', '#D97706'],
+            thicknessScale: 1.05,
+            lineStyle: 'glowing',
+            arrowheadShape: 'diamond',
+            patternOrAnimation: 'shimmer',
+            outlineColor: '#291704',
+            spineColor: '#FEF9C3',
+            spineOpacity: 0.6,
+            outerGlowColor: '#FDE047',
+          },
+          {
+            id: 'fire',
+            styleNumber: 4,
+            name: 'Fire',
+            priceCoins: 100,
+            description: 'Blazing embers & molten cores',
+            palette: ['#EF4444', '#F97316', '#F59E0B', '#DC2626', '#FB923C', '#EA580C', '#FACC15'],
+            gradientColors: ['#FACC15', '#EF4444'],
+            thicknessScale: 1.05,
+            lineStyle: 'glowing',
+            arrowheadShape: 'chevron',
+            patternOrAnimation: 'pulse',
+            outlineColor: '#2B0909',
+            spineColor: '#FEF08A',
+            spineOpacity: 0.72,
+            outerGlowColor: '#FB923C',
+          },
+          {
+            id: 'ice',
+            styleNumber: 5,
+            name: 'Ice',
+            priceCoins: 120,
+            description: 'Frosted crystal paths & glacial sheen',
+            palette: ['#7DD3FC', '#38BDF8', '#A5F3FC', '#67E8F9', '#BAE6FD', '#22D3EE', '#93C5FD'],
+            gradientColors: ['#E0F2FE', '#38BDF8'],
+            thicknessScale: 1,
+            lineStyle: 'glowing',
+            arrowheadShape: 'diamond',
+            patternOrAnimation: 'shimmer',
+            outlineColor: '#082038',
+            spineColor: '#F0F9FF',
+            spineOpacity: 0.78,
+            outerGlowColor: '#BAE6FD',
+          },
+          {
+            id: 'rainbow',
+            styleNumber: 6,
+            name: 'Rainbow',
+            priceCoins: 150,
+            description: 'Full-spectrum prism gradient snakes',
+            palette: ['#F43F5E', '#FB923C', '#FACC15', '#34D399', '#38BDF8', '#818CF8', '#E879F9'],
+            gradientColors: ['#F43F5E', '#FACC15', '#38BDF8'],
+            thicknessScale: 1,
+            lineStyle: 'solid',
+            arrowheadShape: 'rounded',
+            patternOrAnimation: 'shimmer',
+            outlineColor: '#09101D',
+            spineColor: '#FFFFFF',
+            spineOpacity: 0.42,
+            useRainbowGradient: true,
+          },
+          {
+            id: 'galaxy',
+            styleNumber: 7,
+            name: 'Galaxy',
+            priceCoins: 200,
+            description: 'Deep cosmic nebula with starlight',
+            palette: ['#8B5CF6', '#EC4899', '#6366F1', '#3B82F6', '#A855F7', '#D946EF', '#14B8A6'],
+            gradientColors: ['#8B5CF6', '#EC4899', '#38BDF8'],
+            thicknessScale: 1.04,
+            lineStyle: 'glowing',
+            arrowheadShape: 'star',
+            patternOrAnimation: 'shimmer',
+            outlineColor: '#09071A',
+            spineColor: '#FDE68A',
+            spineOpacity: 0.85,
+            spineDash: '2 8',
+            outerGlowColor: '#A855F7',
+          },
+          {
+            id: 'wood',
+            styleNumber: 8,
+            name: 'Wood',
+            priceCoins: 250,
+            description: 'Hand-carved timber & warm grain',
+            palette: ['#B45309', '#92400E', '#CA8A04', '#A16207', '#D97706', '#78350F', '#B97A57'],
+            gradientColors: ['#D97706', '#78350F'],
+            thicknessScale: 1.08,
+            lineStyle: 'solid',
+            arrowheadShape: 'rounded',
+            patternOrAnimation: 'none',
+            outlineColor: '#1E1005',
+            spineColor: '#FDE68A',
+            spineOpacity: 0.35,
+            spineDash: '12 4',
+          },
+        ];
+
+        var STYLE_ADJECTIVES = [
+          'Crimson', 'Ocean', 'Solar', 'Velvet', 'Emerald', 'Amber', 'Cobalt', 'Astral',
+          'Prism', 'Frost', 'Cyber', 'Jade', 'Lunar', 'Coral', 'Obsidian', 'Radiant',
+          'Scarlet', 'Azure', 'Golden', 'Violet', 'Copper', 'Arctic', 'Blazing', 'Electric',
+          'Mystic', 'Phantom', 'Ruby', 'Sapphire', 'Topaz', 'Onyx', 'Stellar', 'Horizon',
+        ];
+        var STYLE_NOUNS = [
+          'Comet', 'Spark', 'Pulse', 'Drift', 'Echo', 'Flare', 'Tide', 'Vortex',
+          'Beam', 'Wave', 'Glow', 'Prism', 'Ray', 'Stream', 'Trail', 'Arrow',
+          'Surge', 'Nova', 'Gleam', 'Flash', 'Rush', 'Crest', 'Dusk', 'Dawn',
+          'Bolt', 'Bloom', 'Glide', 'Wing', 'Edge', 'Shard', 'Ripple', 'Spire',
+        ];
+        var LINE_STYLES = ['solid', 'dashed', 'dotted', 'glowing'];
+        var HEAD_SHAPES = ['triangle', 'rounded', 'diamond', 'chevron', 'star'];
+        var PATTERNS = ['pulse', 'shimmer', 'none'];
+        var THICKNESS_SCALES = [0.85, 0.96, 1.08, 1.2];
+
+        function createStyleRng(seed) {
+          var a = (seed ^ 0x9e3779b9) >>> 0;
+          return function () {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            var t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function hslToHex(h, s, l) {
+          var hue = ((h % 360) + 360) % 360;
+          var sat = Math.max(0, Math.min(100, s)) / 100;
+          var light = Math.max(0, Math.min(100, l)) / 100;
+          var c = (1 - Math.abs(2 * light - 1)) * sat;
+          var x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+          var m = light - c / 2;
+          var r = 0, g = 0, b = 0;
+          if (hue < 60) { r = c; g = x; }
+          else if (hue < 120) { r = x; g = c; }
+          else if (hue < 180) { g = c; b = x; }
+          else if (hue < 240) { g = x; b = c; }
+          else if (hue < 300) { r = x; b = c; }
+          else { r = c; b = x; }
+          function toHex(v) {
+            return Math.round((v + m) * 255).toString(16).padStart(2, '0');
+          }
+          return ('#' + toHex(r) + toHex(g) + toHex(b)).toUpperCase();
+        }
+
+        function generateArrowStyle(styleNumber) {
+          var num = Math.max(1, Math.floor(styleNumber));
+          if (num <= HANDMADE_SKINS.length) return HANDMADE_SKINS[num - 1];
+          var rng = createStyleRng(Math.imul(num, 2654435761) + 7919);
+          var nameIdx = num - HANDMADE_SKINS.length - 1;
+          var adjIdx = (nameIdx * 7 + Math.floor(rng() * 5)) % STYLE_ADJECTIVES.length;
+          var nounIdx = (nameIdx * 13 + Math.floor(rng() * 7)) % STYLE_NOUNS.length;
+          var cycle = Math.floor(nameIdx / (STYLE_ADJECTIVES.length * STYLE_NOUNS.length));
+          var baseName = STYLE_ADJECTIVES[adjIdx] + ' ' + STYLE_NOUNS[nounIdx];
+          var name = cycle > 0 ? baseName + ' ' + (cycle + 1) : baseName;
+
+          var colorCount = rng() < 0.5 ? 2 : 3;
+          var baseHue = Math.floor(rng() * 360);
+          var hueStep = 35 + Math.floor(rng() * 85);
+          var gradientColors = [];
+          for (var i = 0; i < colorCount; i++) {
+            gradientColors.push(
+              hslToHex(baseHue + i * hueStep, 76 + Math.floor(rng() * 20), 54 + Math.floor(rng() * 14))
+            );
+          }
+
+          var palette = [];
+          for (var j = 0; j < 7; j++) {
+            palette.push(hslToHex(baseHue + j * 48, 74 + (j % 3) * 8, 54 + (j % 2) * 8));
+          }
+
+          var lineStyle = LINE_STYLES[Math.floor(rng() * LINE_STYLES.length)];
+          var arrowheadShape = HEAD_SHAPES[Math.floor(rng() * HEAD_SHAPES.length)];
+          var patternOrAnimation = PATTERNS[Math.floor(rng() * PATTERNS.length)];
+          var thicknessScale = THICKNESS_SCALES[Math.floor(rng() * THICKNESS_SCALES.length)];
+          var priceCoins = 260 + (num - 9) * 15;
+          var animText = patternOrAnimation === 'none' ? '' : ' · ' + patternOrAnimation;
+
+          return {
+            id: 'style-' + num,
+            styleNumber: num,
+            name: name,
+            priceCoins: priceCoins,
+            description: lineStyle + ' · ' + arrowheadShape + ' tip' + animText,
+            palette: palette,
+            gradientColors: gradientColors,
+            thicknessScale: thicknessScale,
+            lineStyle: lineStyle,
+            arrowheadShape: arrowheadShape,
+            patternOrAnimation: patternOrAnimation,
+            outlineColor: '#070E1C',
+            spineColor: '#FFFFFF',
+            spineOpacity: lineStyle === 'glowing' ? 0.55 : 0.34,
+            spineDash: patternOrAnimation === 'shimmer' ? '10 6' : undefined,
+            outerGlowColor: lineStyle === 'glowing' ? 'self' : undefined,
+            useRainbowGradient: true,
+          };
+        }
+
+        function getSkinById(id) {
+          for (var i = 0; i < HANDMADE_SKINS.length; i++) {
+            if (HANDMADE_SKINS[i].id === id) return HANDMADE_SKINS[i];
+          }
+          var match = /^style-(\d+)$/.exec(id || '');
+          if (match) {
+            var num = Number(match[1]);
+            if (Number.isFinite(num) && num >= 1) return generateArrowStyle(num);
+          }
+          return HANDMADE_SKINS[0];
+        }
+
+        function getSkinBatch(startStyleNumber, count) {
+          var skins = [];
+          var start = Math.max(1, Math.floor(startStyleNumber));
+          for (var i = 0; i < count; i++) skins.push(generateArrowStyle(start + i));
+          return skins;
+        }
+
+        function getArrowSkinColor(baseColor, arrowIndex, skin) {
+          if (skin.id === 'classic') return baseColor;
+          return skin.palette[arrowIndex % skin.palette.length];
+        }
+
+        function pickNextGiftSkin(unlockedSkins) {
+          var owned = new Set(unlockedSkins);
+          for (var n = 2; n <= 8; n++) {
+            var candidate = generateArrowStyle(n);
+            if (!owned.has(candidate.id)) return candidate;
+          }
+          var styleNum = 9;
+          while (true) {
+            var gen = generateArrowStyle(styleNum);
+            if (!owned.has(gen.id)) return gen;
+            styleNum++;
+          }
+        }
+
+        function pickRandomNewSkin(unlockedSkins) {
+          var owned = new Set(unlockedSkins);
+          var candidates = [];
+          var styleNum = 2;
+          while (candidates.length < 25) {
+            var skin = generateArrowStyle(styleNum);
+            if (!owned.has(skin.id)) candidates.push(skin);
+            styleNum++;
+          }
+          var idx = Math.floor(Math.random() * candidates.length);
+          return candidates[Math.max(0, Math.min(candidates.length - 1, idx))];
+        }
+
+        function getShaftDashArray(lineStyle, shaftWidth) {
+          if (lineStyle === 'dashed') {
+            return (shaftWidth * 1.15).toFixed(1) + ' ' + (shaftWidth * 0.55).toFixed(1);
+          }
+          if (lineStyle === 'dotted') {
+            return '0.1 ' + (shaftWidth * 1.15).toFixed(1);
+          }
+          return '';
+        }
+
+        function renderArrowheadSvg(shape, headRadius, fill, stroke) {
+          var tipX = headRadius * 1.08;
+          var backX = -headRadius * 0.68;
+          var wingY = headRadius * 0.9;
+          if (shape === 'rounded') {
+            var d =
+              'M ' + tipX + ' 0 C ' + tipX * 0.45 + ' ' + -wingY * 0.75 + ', ' +
+              backX * 0.35 + ' ' + -wingY + ', ' + backX + ' ' + -wingY * 0.72 +
+              ' Q ' + backX * 0.3 + ' 0 ' + backX + ' ' + wingY * 0.72 +
+              ' C ' + backX * 0.35 + ' ' + wingY + ', ' + tipX * 0.45 + ' ' + wingY * 0.75 +
+              ', ' + tipX + ' 0 Z';
+            return '<path d="' + d + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" style="paint-order:stroke fill"/>';
+          }
+          if (shape === 'diamond') {
+            var pts = tipX + ',0 0,' + -wingY * 0.92 + ' ' + backX * 1.05 + ',0 0,' + wingY * 0.92;
+            return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" style="paint-order:stroke fill"/>';
+          }
+          if (shape === 'chevron') {
+            var pts2 = tipX + ',0 ' + backX * 0.85 + ',' + -wingY + ' ' + backX * 0.15 + ',0 ' + backX * 0.85 + ',' + wingY;
+            return '<polygon points="' + pts2 + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" style="paint-order:stroke fill"/>';
+          }
+          if (shape === 'star') {
+            var pts3 = [];
+            var spikes = 5;
+            var outerR = headRadius * 1.08;
+            var innerR = headRadius * 0.52;
+            for (var i = 0; i < spikes * 2; i++) {
+              var r = i % 2 === 0 ? outerR : innerR;
+              var angle = (i * Math.PI) / spikes;
+              pts3.push((Math.cos(angle) * r).toFixed(2) + ',' + (Math.sin(angle) * r).toFixed(2));
+            }
+            return '<polygon points="' + pts3.join(' ') + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" style="paint-order:stroke fill"/>';
+          }
+          var ptsDef = tipX + ',0 ' + backX + ',' + -wingY + ' ' + backX * 0.45 + ',0 ' + backX + ',' + wingY;
+          return '<polygon points="' + ptsDef + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" style="paint-order:stroke fill"/>';
+        }
+
+        /* =========================================================
+         * 7. DAILY CHALLENGE, STREAK, BADGES & COINS
+         * ========================================================= */
+        function getLocalDateString(date) {
+          var d = date || new Date();
+          var y = d.getFullYear();
+          var m = String(d.getMonth() + 1).padStart(2, '0');
+          var day = String(d.getDate()).padStart(2, '0');
+          return y + '-' + m + '-' + day;
+        }
+
+        function parseLocalDate(dateStr) {
+          var parts = String(dateStr).split('-').map(Number);
+          return new Date(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1);
+        }
+
+        function diffCalendarDays(fromDateStr, toDateStr) {
+          var from = parseLocalDate(fromDateStr);
+          var to = parseLocalDate(toDateStr);
+          var utcFrom = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+          var utcTo = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+          return Math.round((utcTo - utcFrom) / 86400000);
+        }
+
+        function getYesterdayDateString(todayDateStr) {
+          var d = parseLocalDate(todayDateStr);
+          d.setDate(d.getDate() - 1);
+          return getLocalDateString(d);
+        }
+
+        function syncStreakForToday(streak, todayDateStr) {
+          var next = Object.assign({}, streak);
+          if (next.lastActiveDate !== todayDateStr) {
+            next.lastActiveDate = todayDateStr;
+            next.todayLevelsCompleted = 0;
+            next.dailyMissionClaimedToday = false;
+          }
+          var missedDayNeedsPrompt = false;
+          if (
+            next.goalDays !== null &&
+            next.currentStreak > 0 &&
+            next.lastMissionDate !== null &&
+            next.missedDayResolvedDate !== todayDateStr
+          ) {
+            var gap = diffCalendarDays(next.lastMissionDate, todayDateStr);
+            if (gap >= 2) missedDayNeedsPrompt = true;
+          }
+          return { streak: next, missedDayNeedsPrompt: missedDayNeedsPrompt };
+        }
+
+        function recordLevelCompletedForDaily(streak, existingBadges, todayDateStr) {
+          var synced = syncStreakForToday(streak, todayDateStr).streak;
+          var nextCount = synced.todayLevelsCompleted + 1;
+          var nextStreak = Object.assign({}, synced, { todayLevelsCompleted: nextCount });
+          var coinsAwarded = 0;
+          var missionJustCompleted = false;
+          var goalJustCompleted = false;
+          var newlyEarnedBadges = [];
+
+          if (
+            nextStreak.goalDays !== null &&
+            !nextStreak.dailyMissionClaimedToday &&
+            nextCount >= DAILY_MISSION_TARGET_LEVELS
+          ) {
+            var activeGoal = nextStreak.goalDays;
+            missionJustCompleted = true;
+            coinsAwarded += DAILY_MISSION_COINS_REWARD;
+            var newDays = nextStreak.currentStreak + 1;
+            nextStreak = Object.assign({}, nextStreak, {
+              dailyMissionClaimedToday: true,
+              currentStreak: newDays,
+              longestStreak: Math.max(nextStreak.longestStreak, newDays),
+              lastMissionDate: todayDateStr,
+            });
+
+            BADGE_DEFINITIONS.forEach(function (badge) {
+              if (newDays >= badge.daysRequired && existingBadges.indexOf(badge.id) === -1) {
+                newlyEarnedBadges.push(badge.id);
+                coinsAwarded += badge.bonusCoins;
+              }
+            });
+
+            if (newDays >= activeGoal) goalJustCompleted = true;
+          }
+
+          return {
+            streak: nextStreak,
+            coinsAwarded: coinsAwarded,
+            missionJustCompleted: missionJustCompleted,
+            goalJustCompleted: goalJustCompleted,
+            newlyEarnedBadges: newlyEarnedBadges,
+          };
+        }
+
+        function saveStreakRescue(streak, todayDateStr) {
+          return Object.assign({}, streak, {
+            lastMissionDate: getYesterdayDateString(todayDateStr),
+            missedDayResolvedDate: todayDateStr,
+          });
+        }
+
+        function resetStreakAfterMiss(streak, todayDateStr) {
+          return Object.assign({}, streak, {
+            currentStreak: 0,
+            lastMissionDate: null,
+            missedDayResolvedDate: todayDateStr,
+          });
+        }
+
+        function calculateLevelCoins(livesRemaining, maxLives) {
+          var baseCoins = 10;
+          var perfectBonus = livesRemaining >= maxLives ? 5 : 0;
+          return {
+            baseCoins: baseCoins,
+            perfectBonus: perfectBonus,
+            totalCoins: baseCoins + perfectBonus,
+          };
+        }
+
+        /* =========================================================
+         * 8. PROGRESS PERSISTENCE
+         * ========================================================= */
+        var HANDMADE_IDS = HANDMADE_SKINS.map(function (s) { return s.id; });
+        var VALID_BADGE_IDS = BADGE_DEFINITIONS.map(function (b) { return b.id; });
+
+        function isValidSkinId(id) {
+          if (typeof id !== 'string') return false;
+          if (HANDMADE_IDS.indexOf(id) !== -1) return true;
+          return /^style-\d+$/.test(id);
+        }
+
+        function createDefaultProgress(todayDate) {
+          return {
+            currentLevel: 1,
+            highestUnlockedLevel: 1,
+            completedLevels: [],
+            totalLevelsCleared: 0,
+            muted: false,
+            coins: 0,
+            unlockedSkins: ['classic'],
+            activeSkin: 'classic',
+            badges: [],
+            streak: {
+              goalDays: null,
+              currentStreak: 0,
+              longestStreak: 0,
+              lastActiveDate: todayDate || getLocalDateString(),
+              todayLevelsCompleted: 0,
+              dailyMissionClaimedToday: false,
+              lastMissionDate: null,
+              missedDayResolvedDate: null,
+            },
+          };
+        }
+
+        function loadProgress(todayDate) {
+          var today = todayDate || getLocalDateString();
+          var defaults = createDefaultProgress(today);
+          try {
+            var raw = safeGetItem(STORAGE_KEY) || safeGetItem(LEGACY_STORAGE_KEY);
+            if (!raw) return defaults;
+            var parsed = JSON.parse(raw) || {};
+            var currentLevel =
+              typeof parsed.currentLevel === 'number' && parsed.currentLevel >= 1
+                ? Math.floor(parsed.currentLevel)
+                : 1;
+            var highestUnlockedLevel =
+              typeof parsed.highestUnlockedLevel === 'number' &&
+              parsed.highestUnlockedLevel >= 1
+                ? Math.max(currentLevel, Math.floor(parsed.highestUnlockedLevel))
+                : currentLevel;
+            var completedLevels = Array.isArray(parsed.completedLevels)
+              ? parsed.completedLevels.filter(function (n) {
+                  return typeof n === 'number' && n >= 1;
+                })
+              : [];
+            var totalLevelsCleared =
+              typeof parsed.totalLevelsCleared === 'number' && parsed.totalLevelsCleared >= 0
+                ? Math.max(completedLevels.length, Math.floor(parsed.totalLevelsCleared))
+                : completedLevels.length;
+            var unlockedRaw = Array.isArray(parsed.unlockedSkins)
+              ? parsed.unlockedSkins.filter(isValidSkinId)
+              : [];
+            var unlockedSkins =
+              unlockedRaw.indexOf('classic') !== -1 ? unlockedRaw : ['classic'].concat(unlockedRaw);
+            var activeSkin =
+              parsed.activeSkin && unlockedSkins.indexOf(parsed.activeSkin) !== -1
+                ? parsed.activeSkin
+                : 'classic';
+            var badges = Array.isArray(parsed.badges)
+              ? parsed.badges.filter(function (b) {
+                  return VALID_BADGE_IDS.indexOf(b) !== -1;
+                })
+              : [];
+            var s = parsed.streak || {};
+            var goalDays =
+              s.goalDays && ALLOWED_STREAK_GOALS.indexOf(s.goalDays) !== -1 ? s.goalDays : null;
+            var currentStreak =
+              typeof s.currentStreak === 'number' && s.currentStreak >= 0
+                ? Math.floor(s.currentStreak)
+                : 0;
+            var longestStreak =
+              typeof s.longestStreak === 'number' && s.longestStreak >= 0
+                ? Math.max(currentStreak, Math.floor(s.longestStreak))
+                : currentStreak;
+            return {
+              currentLevel: currentLevel,
+              highestUnlockedLevel: highestUnlockedLevel,
+              completedLevels: completedLevels,
+              totalLevelsCleared: totalLevelsCleared,
+              muted: Boolean(parsed.muted),
+              coins:
+                typeof parsed.coins === 'number' && parsed.coins >= 0
+                  ? Math.floor(parsed.coins)
+                  : 0,
+              unlockedSkins: unlockedSkins,
+              activeSkin: activeSkin,
+              badges: badges,
+              streak: {
+                goalDays: goalDays,
+                currentStreak: currentStreak,
+                longestStreak: longestStreak,
+                lastActiveDate: typeof s.lastActiveDate === 'string' ? s.lastActiveDate : today,
+                todayLevelsCompleted:
+                  typeof s.todayLevelsCompleted === 'number' && s.todayLevelsCompleted >= 0
+                    ? Math.floor(s.todayLevelsCompleted)
+                    : 0,
+                dailyMissionClaimedToday: Boolean(s.dailyMissionClaimedToday),
+                lastMissionDate: typeof s.lastMissionDate === 'string' ? s.lastMissionDate : null,
+                missedDayResolvedDate:
+                  typeof s.missedDayResolvedDate === 'string' ? s.missedDayResolvedDate : null,
+              },
+            };
+          } catch (_err) {
+            return defaults;
+          }
+        }
+
+        function saveProgress(progress) {
+          try {
+            safeSetItem(STORAGE_KEY, JSON.stringify(progress));
+          } catch (_err) {}
+        }
+
+        /* =========================================================
+         * 9. APPLICATION STATE & RENDERING
+         * ========================================================= */
+        var appEl = document.getElementById('app');
+        var todayInit = getLocalDateString();
+        var loadedInit = loadProgress(todayInit);
+        var syncedInit = syncStreakForToday(loadedInit.streak, todayInit);
+        SoundEngine.muted = loadedInit.muted;
+        var initialProgress = Object.assign({}, loadedInit, { streak: syncedInit.streak });
+        saveProgress(initialProgress);
+
+        var initialLevelConfig = generateLevel(initialProgress.currentLevel);
+
+        var state = {
+          progress: initialProgress,
+          phase: 'title', // 'title' | 'playing' | 'level_complete' | 'game_over'
+          levelConfig: initialLevelConfig,
+          activeArrows: initialLevelConfig.arrows.slice(),
+          lives: MAX_LIVES,
+          animations: [],
+          hintArrowId: null,
+          hintUsedThisLevel: false,
+          shaking: false,
+          combo: 0,
+          clearRewards: {
+            baseCoins: 10,
+            perfectBonus: 0,
+            dailyMissionCoins: 0,
+            milestoneGiftSkin: null,
+          },
+          missedDayPromptOpen: syncedInit.missedDayNeedsPrompt,
+          showLevelPicker: false,
+          pickerLimit: 20,
+          jumpInput: String(initialProgress.currentLevel),
+          showDailyModal: false,
+          showShopModal: false,
+          shopLoadedCount: SHOP_BATCH_SIZE,
+          shopNotice: '',
+          showBadgesModal: false,
+          celebratingBadges: { badges: [], bonusCoins: 0 },
+        };
+
+        var timers = [];
+        var rafId = null;
+
+        function clearAllTimers() {
+          for (var i = 0; i < timers.length; i++) {
+            window.clearTimeout(timers[i]);
+          }
+          timers = [];
+          if (rafId !== null) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        }
+
+        function scheduleTimer(fn, ms) {
+          var id = window.setTimeout(function () {
+            timers = timers.filter(function (t) {
+              return t !== id;
+            });
+            fn();
+          }, ms);
+          timers.push(id);
+        }
+
+        function updateProgress(updater) {
+          state.progress = updater(state.progress);
+          saveProgress(state.progress);
+        }
+
+        function syncBodyDataset() {
+          if (state.phase === 'title') document.body.dataset.state = 'title';
+          else if (state.phase === 'playing') document.body.dataset.state = 'playing';
+          else document.body.dataset.state = 'gameover';
+        }
+
+        function startLevel(levelNum) {
+          clearAllTimers();
+          var targetLevel = Math.max(1, Math.floor(levelNum));
+          var cfg = generateLevel(targetLevel);
+          state.levelConfig = cfg;
+          state.activeArrows = cfg.arrows.slice();
+          state.lives = MAX_LIVES;
+          state.animations = [];
+          state.hintArrowId = null;
+          state.hintUsedThisLevel = false;
+          state.shaking = false;
+          state.combo = 0;
+          state.phase = 'playing';
+          updateProgress(function (prev) {
+            return Object.assign({}, prev, {
+              currentLevel: targetLevel,
+              highestUnlockedLevel: Math.max(prev.highestUnlockedLevel, targetLevel),
+            });
+          });
+          render();
+        }
+
+        function goHome() {
+          clearAllTimers();
+          state.animations = [];
+          state.hintArrowId = null;
+          state.shaking = false;
+          state.phase = 'title';
+          render();
+        }
+
+        function toggleMute() {
+          updateProgress(function (prev) {
+            var nextMuted = !prev.muted;
+            SoundEngine.muted = nextMuted;
+            return Object.assign({}, prev, { muted: nextMuted });
+          });
+          render();
+        }
+
+        function triggerHint() {
+          if (
+            state.phase !== 'playing' ||
+            state.activeArrows.length === 0 ||
+            state.hintArrowId !== null ||
+            state.hintUsedThisLevel
+          ) {
+            return;
+          }
+          var safeId = findHintArrowId(state.activeArrows, state.levelConfig.gridSize);
+          if (!safeId) return;
+          state.hintArrowId = safeId;
+          state.hintUsedThisLevel = true;
+          SoundEngine.playHint();
+          render();
+        }
+
+        function startAnimLoopIfNeeded() {
+          if (rafId !== null || state.animations.length === 0) return;
+          function tick() {
+            if (state.animations.length === 0) {
+              rafId = null;
+              return;
+            }
+            updateBoardVisualsInPlace();
+            rafId = window.requestAnimationFrame(tick);
+          }
+          rafId = window.requestAnimationFrame(tick);
+        }
+
+        function handleTapArrow(arrowId) {
+          if (state.phase !== 'playing' || state.lives <= 0) return;
+          for (var i = 0; i < state.animations.length; i++) {
+            if (state.animations[i].arrow.id === arrowId) return;
+          }
+          var arrow = null;
+          for (var j = 0; j < state.activeArrows.length; j++) {
+            if (state.activeArrows[j].id === arrowId) {
+              arrow = state.activeArrows[j];
+              break;
+            }
+          }
+          if (!arrow) return;
+
+          var blocking = findBlockingInfo(arrow, state.activeArrows, state.levelConfig.gridSize);
+          var boardPadding = state.levelConfig.gridSize >= 11 ? 12 : 20;
+          var innerPx = BOARD_SVG_SIZE - boardPadding * 2;
+          var cellSize = innerPx / state.levelConfig.gridSize;
+          var now = performance.now();
+
+          if (!blocking.blocked) {
+            var nextArrows = state.activeArrows.filter(function (a) {
+              return a.id !== arrow.id;
+            });
+            state.activeArrows = nextArrows;
+            state.hintArrowId = null;
+            SoundEngine.playSlide(state.combo);
+            state.combo += 1;
+
+            state.animations.push({
+              arrow: arrow,
+              kind: 'slide_out',
+              startTime: now,
+              durationMs: 320,
+              maxForwardPx: 0,
+            });
+
+            render();
+            startAnimLoopIfNeeded();
+
+            scheduleTimer(function () {
+              state.animations = state.animations.filter(function (a) {
+                return a.arrow.id !== arrow.id;
+              });
+              render();
+            }, 340);
+
+            if (nextArrows.length === 0) {
+              var completedLvl = state.levelConfig.level;
+              var nextLvl = completedLvl + 1;
+              var levelCoins = calculateLevelCoins(state.lives, MAX_LIVES);
+              var today = getLocalDateString();
+              var dailyOutcome = recordLevelCompletedForDaily(
+                state.progress.streak,
+                state.progress.badges,
+                today
+              );
+              var missionCoinsEarned = dailyOutcome.missionJustCompleted
+                ? DAILY_MISSION_COINS_REWARD
+                : 0;
+              var unlockedBadgesNow = dailyOutcome.newlyEarnedBadges;
+              var totalBadgeAndMissionCoins = dailyOutcome.coinsAwarded;
+
+              var nextTotalCleared = state.progress.totalLevelsCleared + 1;
+              var giftSkin =
+                nextTotalCleared % 25 === 0
+                  ? pickNextGiftSkin(state.progress.unlockedSkins)
+                  : null;
+
+              updateProgress(function (prev) {
+                var nextBadges =
+                  unlockedBadgesNow.length > 0
+                    ? prev.badges.concat(unlockedBadgesNow)
+                    : prev.badges;
+                var nextUnlockedSkins =
+                  giftSkin && prev.unlockedSkins.indexOf(giftSkin.id) === -1
+                    ? prev.unlockedSkins.concat([giftSkin.id])
+                    : prev.unlockedSkins;
+                var nextCompleted =
+                  prev.completedLevels.indexOf(completedLvl) === -1
+                    ? prev.completedLevels.concat([completedLvl])
+                    : prev.completedLevels;
+                return Object.assign({}, prev, {
+                  currentLevel: nextLvl,
+                  highestUnlockedLevel: Math.max(prev.highestUnlockedLevel, nextLvl),
+                  completedLevels: nextCompleted,
+                  totalLevelsCleared: prev.totalLevelsCleared + 1,
+                  coins: prev.coins + levelCoins.totalCoins + totalBadgeAndMissionCoins,
+                  unlockedSkins: nextUnlockedSkins,
+                  badges: nextBadges,
+                  streak: dailyOutcome.streak,
+                });
+              });
+
+              state.clearRewards = {
+                baseCoins: levelCoins.baseCoins,
+                perfectBonus: levelCoins.perfectBonus,
+                dailyMissionCoins: missionCoinsEarned,
+                milestoneGiftSkin: giftSkin,
+              };
+
+              scheduleTimer(function () {
+                state.phase = 'level_complete';
+                SoundEngine.playVictory();
+                if (unlockedBadgesNow.length > 0) {
+                  state.celebratingBadges = {
+                    badges: unlockedBadgesNow,
+                    bonusCoins: Math.max(0, totalBadgeAndMissionCoins - missionCoinsEarned),
+                  };
+                }
+                render();
+              }, 340);
+            }
+          } else {
+            state.combo = 0;
+            state.hintArrowId = null;
+            state.shaking = true;
+            SoundEngine.playBlocked();
+
+            var bumpPx = Math.min(
+              cellSize * 0.44,
+              Math.max(cellSize * 0.32, (blocking.distanceCells - 0.35) * cellSize)
+            );
+            state.animations.push({
+              arrow: arrow,
+              kind: 'bounce',
+              startTime: now,
+              durationMs: 340,
+              maxForwardPx: bumpPx,
+              blockerCell: blocking.blockerCell,
+            });
+
+            var nextLives = Math.max(0, state.lives - 1);
+            state.lives = nextLives;
+
+            render();
+            startAnimLoopIfNeeded();
+
+            scheduleTimer(function () {
+              state.shaking = false;
+              var boardWrap = document.querySelector('[data-testid="game-board"]');
+              if (boardWrap) boardWrap.classList.remove('shaking');
+            }, 180);
+
+            scheduleTimer(function () {
+              state.animations = state.animations.filter(function (a) {
+                return a.arrow.id !== arrow.id;
+              });
+              render();
+            }, 360);
+
+            if (nextLives === 0) {
+              scheduleTimer(function () {
+                state.phase = 'game_over';
+                SoundEngine.playGameOver();
+                render();
+              }, 360);
+            }
+          }
+        }
+
+        function computeAnimFrame(anim, nowMs, gridSize, cellSize, boardPadding) {
+          var rawProgress = Math.min(1, Math.max(0, (nowMs - anim.startTime) / anim.durationMs));
+          var forwardPx = 0;
+          var opacity = 1;
+          if (anim.kind === 'slide_out') {
+            var basePixels = cellsToPixels(anim.arrow.cells, cellSize, boardPadding);
+            var roundedBody = buildRoundedPolyline(basePixels, cellSize * 0.28);
+            var bodyLen = polylineLength(roundedBody);
+            var totalTravel = bodyLen + BOARD_SVG_SIZE * 0.95;
+            forwardPx = rawProgress * rawProgress * totalTravel;
+            if (rawProgress > 0.65) {
+              opacity = Math.max(0, 1 - (rawProgress - 0.65) / 0.35);
+            }
+          } else if (anim.kind === 'bounce') {
+            if (rawProgress <= 0.35) {
+              var p = rawProgress / 0.35;
+              var easeOut = 1 - (1 - p) * (1 - p);
+              forwardPx = easeOut * anim.maxForwardPx;
+            } else {
+              var p2 = (rawProgress - 0.35) / 0.65;
+              var decay = Math.pow(1 - p2, 2);
+              forwardPx = anim.maxForwardPx * decay * Math.cos(p2 * Math.PI * 1.5);
+            }
+          }
+          return { forwardPx: forwardPx, opacity: opacity };
+        }
+
+        function updateBoardVisualsInPlace() {
+          var nowMs = performance.now();
+          var gridSize = state.levelConfig.gridSize;
+          var boardPadding = gridSize >= 11 ? 12 : 20;
+          var cellSize = (BOARD_SVG_SIZE - boardPadding * 2) / gridSize;
+
+          for (var i = 0; i < state.animations.length; i++) {
+            var anim = state.animations[i];
+            var g = document.querySelector('g[data-arrow-id="' + anim.arrow.id + '"]');
+            if (!g) continue;
+            var frame = computeAnimFrame(anim, nowMs, gridSize, cellSize, boardPadding);
+            g.style.opacity = String(frame.opacity);
+            var visual = computeArrowVisual(
+              anim.arrow,
+              gridSize,
+              cellSize,
+              boardPadding,
+              frame.forwardPx
+            );
+            var paths = g.querySelectorAll('path[data-shaft-part="true"]');
+            for (var p = 0; p < paths.length; p++) {
+              paths[p].setAttribute('d', visual.pathD);
+            }
+            var headGroup = g.querySelector('g[data-head-transform="true"]');
+            if (headGroup) {
+              headGroup.setAttribute(
+                'transform',
+                'translate(' +
+                  visual.headPos.x.toFixed(2) +
+                  ', ' +
+                  visual.headPos.y.toFixed(2) +
+                  ') rotate(' +
+                  visual.headAngleDeg +
+                  ')'
+              );
+            }
+            var hitCircle = g.querySelector('circle[data-arrowhead="true"]');
+            if (hitCircle) {
+              hitCircle.setAttribute('cx', visual.headPos.x.toFixed(2));
+              hitCircle.setAttribute('cy', visual.headPos.y.toFixed(2));
+            }
+          }
+        }
+
+        /* =========================================================
+         * 10. HTML TEMPLATE BUILDERS
+         * ========================================================= */
+        function renderTitleScreen() {
+          var p = state.progress;
+          var dailySummary =
+            p.streak.goalDays !== null
+              ? p.streak.currentStreak +
+                '/' +
+                p.streak.goalDays +
+                'd · ' +
+                Math.min(DAILY_MISSION_TARGET_LEVELS, p.streak.todayLevelsCompleted) +
+                '/' +
+                DAILY_MISSION_TARGET_LEVELS +
+                ' today'
+              : 'Pick goal';
+
+          return (
+            '<div class="screen-container title-scroll">' +
+            '<div class="top-bar">' +
+            '<div class="coin-pill tabular-nums" aria-label="' + p.coins + ' coins">' +
+            svgCoin(16) +
+            '<span data-testid="coin-balance">' + p.coins + '</span>' +
+            '</div>' +
+            '<button type="button" class="icon-btn" data-action="toggle-mute" aria-label="' +
+            (p.muted ? 'Unmute sound' : 'Mute sound') +
+            '">' +
+            iconSvg(p.muted ? 'volume-off' : 'volume-on', 20) +
+            '</button>' +
+            '</div>' +
+            '<div class="title-hero">' +
+            '<svg viewBox="0 0 160 160" class="emblem-svg" aria-hidden="true">' +
+            '<rect x="8" y="8" width="144" height="144" rx="32" fill="#121D34" stroke="rgba(148,163,184,0.18)" stroke-width="2"/>' +
+            [40, 80, 120]
+              .map(function (gx) {
+                return [40, 80, 120]
+                  .map(function (gy) {
+                    return '<circle cx="' + gx + '" cy="' + gy + '" r="3" fill="rgba(148,163,184,0.18)"/>';
+                  })
+                  .join('');
+              })
+              .join('') +
+            '<path d="M 40 120 L 40 52 Q 40 40 52 40 L 106 40" fill="none" stroke="#FF6B6B" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<polygon points="126,40 101,25 101,55" fill="#FF6B6B"/>' +
+            '<path d="M 68 80 L 110 80 Q 120 80 120 90 L 120 112" fill="none" stroke="#38BDF8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<polygon points="120,130 105,107 135,107" fill="#38BDF8"/>' +
+            '<path d="M 88 120 L 56 120" fill="none" stroke="#34D399" stroke-width="14" stroke-linecap="round"/>' +
+            '<polygon points="36,120 60,105 60,135" fill="#34D399"/>' +
+            '</svg>' +
+            '<h1 class="title-heading">Arrow Escape Pro</h1>' +
+            '<p class="title-sub">Tap unblocked arrows to slide them out of the board in the right order.</p>' +
+            '<div class="title-stats tabular-nums">' +
+            '<span>Level ' + p.currentLevel + '</span>' +
+            '<span aria-hidden="true">·</span>' +
+            '<span>3 Lives</span>' +
+            (p.completedLevels.length > 0
+              ? '<span aria-hidden="true">·</span><span>' + p.completedLevels.length + ' Cleared</span>'
+              : '') +
+            '</div>' +
+            '<div class="title-actions">' +
+            '<button type="button" class="btn-primary" data-start="true" data-action="start-current">' +
+            iconSvg('play', 18) +
+            '<span>' +
+            (p.currentLevel > 1 ? 'Continue Level ' + p.currentLevel : 'Start Game') +
+            '</span>' +
+            '</button>' +
+            '<button type="button" class="btn-daily" data-action="open-daily">' +
+            '<span style="display:inline-flex;align-items:center;gap:8px;color:#FCD34D">' +
+            iconSvg('calendar', 16) +
+            '<span style="color:#F1F5F9">Daily Challenge</span>' +
+            '</span>' +
+            '<span class="mono-tabular" style="font-size:12px;color:#FCD34D">' +
+            escapeHtml(dailySummary) +
+            '</span>' +
+            '</button>' +
+            '<div class="grid-2">' +
+            '<button type="button" class="btn-secondary" data-action="open-shop">' +
+            '<span style="color:#38BDF8;display:inline-flex">' + iconSvg('palette', 16) + '</span>' +
+            '<span>Arrow Shop</span>' +
+            '</button>' +
+            '<button type="button" class="btn-secondary" data-action="open-badges">' +
+            '<span style="color:#FCD34D;display:inline-flex">' + iconSvg('award', 16) + '</span>' +
+            '<span>Badges (' + p.badges.length + '/6)</span>' +
+            '</button>' +
+            '</div>' +
+            (p.highestUnlockedLevel > 1
+              ? '<button type="button" class="btn-outline-muted" data-action="open-level-picker">' +
+                '<span style="color:#38BDF8;display:inline-flex">' + iconSvg('grid', 15) + '</span>' +
+                '<span>Choose Level (1–' + p.highestUnlockedLevel + ')</span>' +
+                '</button>'
+              : '') +
+            '</div>' +
+            '</div>' +
+            '<p class="title-footer">Unlimited solvable levels · Play anytime</p>' +
+            '</div>'
+          );
+        }
+
+        function renderGameScreen() {
+          var p = state.progress;
+          var cfg = state.levelConfig;
+          var gridSize = cfg.gridSize;
+          var boardPadding = gridSize >= 11 ? 12 : 20;
+          var innerPx = BOARD_SVG_SIZE - boardPadding * 2;
+          var cellSize = innerPx / gridSize;
+          var skin = getSkinById(p.activeSkin);
+
+          var shaftWidth = Math.max(
+            4.5,
+            Math.min(18, cellSize * 0.36 * skin.thicknessScale)
+          );
+          var headRadius = Math.max(
+            shaftWidth * 0.72,
+            Math.min(24, cellSize * 0.34 * Math.max(0.95, skin.thicknessScale))
+          );
+          var hitWidth = Math.max(22, cellSize * 0.85);
+          var shaftDashArray = getShaftDashArray(skin.lineStyle, shaftWidth);
+          var isGlowing = skin.lineStyle === 'glowing' || Boolean(skin.outerGlowColor);
+          var pulseClass = skin.patternOrAnimation === 'pulse' ? 'animate-skin-pulse' : '';
+          var shimmerClass = skin.patternOrAnimation === 'shimmer' ? 'animate-skin-shimmer' : '';
+
+          var heartsHtml = '';
+          for (var h = 0; h < MAX_LIVES; h++) {
+            var filled = h < state.lives;
+            heartsHtml +=
+              '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="opacity:' +
+              (filled ? '1' : '0.6') +
+              ';transform:scale(' +
+              (filled ? '1' : '0.9') +
+              ')">' +
+              '<path d="M12 20.6l-1.45-1.32C5.4 14.66 2 11.58 2 7.8 2 4.72 4.42 2.3 7.5 2.3c1.74 0 3.41.81 4.5 2.09A6.01 6.01 0 0 1 16.5 2.3C19.58 2.3 22 4.72 22 7.8c0 3.78-3.4 6.86-8.55 11.49L12 20.6z" fill="' +
+              (filled ? '#FF6B6B' : '#1E293B') +
+              '" stroke="' +
+              (filled ? '#FDA4AF' : '#475569') +
+              '" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+          }
+
+          // Grid tiles
+          var gridRects = '';
+          var tileGap = Math.max(2, cellSize * 0.09);
+          var tileSize = cellSize - tileGap;
+          var tileRx = Math.max(4, tileSize * 0.2);
+          for (var gy = 0; gy < gridSize; gy++) {
+            for (var gx = 0; gx < gridSize; gx++) {
+              var tx = boardPadding + gx * cellSize + tileGap / 2;
+              var ty = boardPadding + gy * cellSize + tileGap / 2;
+              gridRects +=
+                '<rect x="' +
+                tx.toFixed(1) +
+                '" y="' +
+                ty.toFixed(1) +
+                '" width="' +
+                tileSize.toFixed(1) +
+                '" height="' +
+                tileSize.toFixed(1) +
+                '" rx="' +
+                tileRx.toFixed(1) +
+                '" fill="#17243E" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>';
+            }
+          }
+
+          // Animations map & blocker cells
+          var animMap = new Map();
+          var blockersHtml = '';
+          var nowMs = performance.now();
+          for (var ai = 0; ai < state.animations.length; ai++) {
+            var anim = state.animations[ai];
+            animMap.set(anim.arrow.id, anim);
+            if (anim.kind === 'bounce' && anim.blockerCell) {
+              var bx = boardPadding + anim.blockerCell.x * cellSize + 2;
+              var by = boardPadding + anim.blockerCell.y * cellSize + 2;
+              var bsize = cellSize - 4;
+              blockersHtml +=
+                '<rect x="' +
+                bx.toFixed(1) +
+                '" y="' +
+                by.toFixed(1) +
+                '" width="' +
+                bsize.toFixed(1) +
+                '" height="' +
+                bsize.toFixed(1) +
+                '" rx="' +
+                Math.max(5, bsize * 0.22).toFixed(1) +
+                '" fill="rgba(255, 107, 107, 0.26)" stroke="#FF6B6B" stroke-width="2.5"/>';
+            }
+          }
+
+          // Merge active + exiting arrows
+          var renderList = state.activeArrows.slice();
+          state.animations.forEach(function (a) {
+            if (!renderList.some(function (x) { return x.id === a.arrow.id; })) {
+              renderList.push(a.arrow);
+            }
+          });
+
+          var arrowsSvg = '';
+          var disabledBoard = state.phase !== 'playing' || state.lives === 0;
+          for (var idx = 0; idx < renderList.length; idx++) {
+            var arrow = renderList[idx];
+            var animObj = animMap.get(arrow.id);
+            var forwardPx = 0;
+            var opacity = 1;
+            if (animObj) {
+              var fr = computeAnimFrame(animObj, nowMs, gridSize, cellSize, boardPadding);
+              forwardPx = fr.forwardPx;
+              opacity = fr.opacity;
+            }
+            var visual = computeArrowVisual(arrow, gridSize, cellSize, boardPadding, forwardPx);
+            if (!visual.visible) continue;
+
+            var isHinted = state.hintArrowId === arrow.id;
+            var isBounce = animObj && animObj.kind === 'bounce';
+            var clearStatus = isArrowClear(arrow, state.activeArrows, gridSize);
+            var isSliding = animObj && animObj.kind === 'slide_out';
+
+            var skinColor = getArrowSkinColor(arrow.color, idx, skin);
+            var useGradStroke = skin.useRainbowGradient && skin.styleNumber === 6;
+            var shaftStroke = isBounce
+              ? '#FF6B6B'
+              : useGradStroke
+              ? 'url(#board-skin-grad)'
+              : skin.styleNumber >= 9
+              ? skin.gradientColors[idx % skin.gradientColors.length]
+              : skinColor;
+            var headFill = isBounce
+              ? '#FF6B6B'
+              : skin.styleNumber >= 9
+              ? skin.gradientColors[idx % skin.gradientColors.length]
+              : skinColor;
+
+            var glowColor =
+              skin.outerGlowColor && skin.outerGlowColor !== 'self'
+                ? skin.outerGlowColor
+                : headFill;
+
+            var partGlow =
+              isGlowing && !isBounce
+                ? '<path data-shaft-part="true" d="' +
+                  visual.pathD +
+                  '" fill="none" stroke="' +
+                  glowColor +
+                  '" stroke-width="' +
+                  (shaftWidth + 7).toFixed(1) +
+                  '" stroke-linecap="round" stroke-linejoin="round" opacity="0.28"/>'
+                : '';
+
+            var partHint =
+              isHinted && !isSliding
+                ? '<path data-shaft-part="true" d="' +
+                  visual.pathD +
+                  '" fill="none" stroke="#FDE047" stroke-width="' +
+                  (shaftWidth + 9).toFixed(1) +
+                  '" stroke-linecap="round" stroke-linejoin="round" class="animate-hint-pulse"/>' +
+                  '<circle cx="' +
+                  visual.headPos.x.toFixed(2) +
+                  '" cy="' +
+                  visual.headPos.y.toFixed(2) +
+                  '" r="' +
+                  (headRadius + 7).toFixed(1) +
+                  '" fill="none" stroke="#FDE047" stroke-width="3" class="animate-hint-pulse"/>'
+                : '';
+
+            var partOutline =
+              '<path data-shaft-part="true" d="' +
+              visual.pathD +
+              '" fill="none" stroke="' +
+              skin.outlineColor +
+              '" stroke-width="' +
+              (shaftWidth + 4).toFixed(1) +
+              '" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>';
+
+            var partBody =
+              '<path data-shaft-part="true" d="' +
+              visual.pathD +
+              '" fill="none" stroke="' +
+              shaftStroke +
+              '" stroke-width="' +
+              shaftWidth.toFixed(1) +
+              '" stroke-linecap="round" stroke-linejoin="round"' +
+              (shaftDashArray ? ' stroke-dasharray="' + shaftDashArray + '"' : '') +
+              '/>';
+
+            var spineDash =
+              skin.spineDash || (skin.patternOrAnimation === 'shimmer' ? '8 6' : '');
+            var partSpine =
+              skin.lineStyle !== 'dotted'
+                ? '<path data-shaft-part="true" d="' +
+                  visual.pathD +
+                  '" fill="none" stroke="' +
+                  skin.spineColor +
+                  '" stroke-width="' +
+                  Math.max(1.8, shaftWidth * 0.25).toFixed(1) +
+                  '" stroke-linecap="round" stroke-linejoin="round"' +
+                  (spineDash ? ' stroke-dasharray="' + spineDash + '"' : '') +
+                  ' opacity="' +
+                  skin.spineOpacity +
+                  '" class="' +
+                  shimmerClass +
+                  '"/>'
+                : '';
+
+            var partHead =
+              '<g data-head-transform="true" transform="translate(' +
+              visual.headPos.x.toFixed(2) +
+              ', ' +
+              visual.headPos.y.toFixed(2) +
+              ') rotate(' +
+              visual.headAngleDeg +
+              ')">' +
+              renderArrowheadSvg(skin.arrowheadShape, headRadius, headFill, skin.outlineColor) +
+              '</g>';
+
+            var partHit =
+              '<path data-shaft-part="true" d="' +
+              visual.pathD +
+              '" fill="none" stroke="transparent" stroke-width="' +
+              hitWidth.toFixed(1) +
+              '" stroke-linecap="round" stroke-linejoin="round"/>' +
+              '<circle data-arrowhead="true" cx="' +
+              visual.headPos.x.toFixed(2) +
+              '" cy="' +
+              visual.headPos.y.toFixed(2) +
+              '" r="' +
+              (hitWidth * 0.55).toFixed(1) +
+              '" fill="transparent"/>';
+
+            arrowsSvg +=
+              '<g data-arrow-id="' +
+              arrow.id +
+              '" data-sliding="' +
+              (isSliding ? 'true' : 'false') +
+              '" ' +
+              (isSliding ? 'aria-hidden="true"' : 'role="button" data-clear="' + (clearStatus ? 'true' : 'false') + '"') +
+              ' tabindex="' +
+              (disabledBoard || isSliding ? '-1' : '0') +
+              '" aria-label="' +
+              (isSliding ? '' : 'Arrow pointing ' + arrow.dir.toLowerCase() + ', ' + arrow.cells.length + ' cells') +
+              '" class="arrow-btn ' +
+              (disabledBoard || isSliding ? 'disabled ' : '') +
+              (!isSliding && !isBounce ? pulseClass : '') +
+              '" style="opacity:' +
+              opacity +
+              ';pointer-events:' +
+              (isSliding ? 'none' : 'auto') +
+              '">' +
+              partGlow +
+              partHint +
+              partOutline +
+              partBody +
+              partSpine +
+              partHead +
+              partHit +
+              '</g>';
+          }
+
+          var gradColors =
+            skin.gradientColors && skin.gradientColors.length >= 2
+              ? skin.gradientColors
+              : ['#F43F5E', '#FACC15', '#38BDF8'];
+          var boardGradStops = gradColors
+            .map(function (col, i) {
+              return (
+                '<stop offset="' +
+                ((i / Math.max(1, gradColors.length - 1)) * 100).toFixed(0) +
+                '%" stop-color="' +
+                col +
+                '"/>'
+              );
+            })
+            .join('');
+
+          var hintBtnDisabled =
+            disabledBoard ||
+            state.activeArrows.length === 0 ||
+            state.hintArrowId !== null ||
+            state.hintUsedThisLevel;
+
+          return (
+            '<div class="screen-container">' +
+            '<div class="hud-wrap">' +
+            '<header class="hud-row">' +
+            '<div class="hud-left">' +
+            '<button type="button" class="icon-btn" data-action="go-home" aria-label="Return to title screen">' +
+            iconSvg('home', 19) +
+            '</button>' +
+            '<div class="hud-level-meta">' +
+            '<span data-testid="hud-level" class="hud-level-title tabular-nums">Level ' +
+            cfg.level +
+            '</span>' +
+            '<div class="hud-level-sub tabular-nums">' +
+            '<span>' + gridSize + '×' + gridSize + '</span>' +
+            '<span aria-hidden="true">·</span>' +
+            '<span data-testid="hud-remaining">' + state.activeArrows.length + ' left</span>' +
+            '</div>' +
+            '</div>' +
+            '</div>' +
+            '<div class="hud-right">' +
+            '<div class="coin-pill tabular-nums" aria-label="' + p.coins + ' coins">' +
+            svgCoin(15) +
+            '<span data-testid="coin-balance">' + p.coins + '</span>' +
+            '</div>' +
+            '<div class="lives-pill" role="status" data-testid="hud-lives" data-lives="' +
+            state.lives +
+            '" aria-label="' + state.lives + ' of ' + MAX_LIVES + ' lives remaining">' +
+            heartsHtml +
+            '</div>' +
+            '<button type="button" class="icon-btn" data-action="toggle-mute" aria-label="' +
+            (p.muted ? 'Unmute sound' : 'Mute sound') +
+            '">' +
+            iconSvg(p.muted ? 'volume-off' : 'volume-on', 19) +
+            '</button>' +
+            '</div>' +
+            '</header>' +
+            (cfg.isRelaxLevel
+              ? '<div class="relax-banner">Relax Level · Take a breather</div>'
+              : '') +
+            '</div>' +
+            '<div class="board-stage">' +
+            '<div data-testid="game-board" data-active-skin="' +
+            escapeHtml(p.activeSkin) +
+            '" class="game-board-wrap' +
+            (state.shaking ? ' shaking' : '') +
+            '">' +
+            '<svg viewBox="0 0 ' +
+            BOARD_SVG_SIZE +
+            ' ' +
+            BOARD_SVG_SIZE +
+            '" class="game-board-svg" role="group" aria-label="' +
+            gridSize +
+            ' by ' +
+            gridSize +
+            ' arrow puzzle board">' +
+            '<defs>' +
+            '<clipPath id="board-inner-clip"><rect x="' +
+            (boardPadding * 0.35).toFixed(1) +
+            '" y="' +
+            (boardPadding * 0.35).toFixed(1) +
+            '" width="' +
+            (BOARD_SVG_SIZE - boardPadding * 0.7).toFixed(1) +
+            '" height="' +
+            (BOARD_SVG_SIZE - boardPadding * 0.7).toFixed(1) +
+            '" rx="16"/></clipPath>' +
+            '<linearGradient id="board-skin-grad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+            boardGradStops +
+            '</linearGradient>' +
+            '</defs>' +
+            '<g aria-hidden="true">' + gridRects + '</g>' +
+            '<g aria-hidden="true">' + blockersHtml + '</g>' +
+            '<g clip-path="url(#board-inner-clip)">' + arrowsSvg + '</g>' +
+            '</svg>' +
+            '</div>' +
+            '</div>' +
+            '<div class="bottom-controls">' +
+            '<button type="button" data-action="hint" class="btn-control' +
+            (state.hintArrowId !== null ? ' hint-active' : '') +
+            '"' +
+            (hintBtnDisabled ? ' disabled' : '') +
+            '>' +
+            '<span style="color:#FDE047;display:inline-flex">' + iconSvg('bulb', 18) + '</span>' +
+            '<span>' +
+            (state.hintArrowId !== null
+              ? 'Arrow highlighted'
+              : state.hintUsedThisLevel
+              ? 'Hint used'
+              : 'Hint (1)') +
+            '</span>' +
+            '</button>' +
+            '<button type="button" data-action="restart-level" class="btn-control">' +
+            '<span style="color:#38BDF8;display:inline-flex">' + iconSvg('restart', 18) + '</span>' +
+            '<span>Restart level</span>' +
+            '</button>' +
+            '</div>' +
+            '</div>'
+          );
+        }
+
+        function renderOutcomeModal() {
+          if (state.phase !== 'level_complete' && state.phase !== 'game_over') return '';
+          var isWin = state.phase === 'level_complete';
+          var r = state.clearRewards;
+          var levelRewardTotal = r.baseCoins + r.perfectBonus;
+          var displayedLevelCoins = levelRewardTotal;
+          var gift = r.milestoneGiftSkin;
+          var giftEquipped = gift && state.progress.activeSkin === gift.id;
+
+          var bodyHtml = '';
+          if (isWin) {
+            bodyHtml +=
+              '<div class="panel-box">' +
+              '<div class="reward-row"><span>Level clear reward</span><span class="mono-tabular" style="font-weight:700;color:#FCD34D;display:inline-flex;align-items:center;gap:4px">' +
+              svgCoin(14) + '+' + r.baseCoins + '</span></div>' +
+              (r.perfectBonus > 0
+                ? '<div class="reward-row" style="color:#6EE7B7"><span>No-life-lost bonus</span><span class="mono-tabular" style="font-weight:700;display:inline-flex;align-items:center;gap:4px">' +
+                  svgCoin(14) + '+' + r.perfectBonus + '</span></div>'
+                : '') +
+              (r.dailyMissionCoins > 0
+                ? '<div class="reward-row" style="color:#7DD3FC"><span>Daily mission complete!</span><span class="mono-tabular" style="font-weight:700;display:inline-flex;align-items:center;gap:4px">' +
+                  svgCoin(14) + '+' + r.dailyMissionCoins + '</span></div>'
+                : '') +
+              '<div class="reward-row reward-total"><span>Level Coins</span><span data-testid="level-coins-earned" class="mono-tabular" style="color:#FCD34D;display:inline-flex;align-items:center;gap:5px">' +
+              svgCoin(16) + '+' + displayedLevelCoins + '</span></div>' +
+              '</div>';
+
+            if (gift) {
+              bodyHtml +=
+                '<div data-testid="milestone-gift-card" class="gift-card">' +
+                '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+                '<div style="width:36px;height:36px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.2);color:#fff;background:linear-gradient(135deg,' +
+                gift.gradientColors.join(',') +
+                ')">' +
+                iconSvg('gift', 16) +
+                '</div>' +
+                '<div style="min-width:0">' +
+                '<div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#FCD34D">25-Level Gift Unlocked</div>' +
+                '<div style="font-size:14px;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+                escapeHtml(gift.name) +
+                '</div></div></div>' +
+                '<button type="button" data-action="equip-gift" data-skin-id="' +
+                escapeHtml(gift.id) +
+                '" ' +
+                (giftEquipped ? 'disabled' : '') +
+                ' style="min-height:36px;padding:0 12px;border-radius:10px;font-size:12px;font-weight:800;flex-shrink:0;cursor:' +
+                (giftEquipped ? 'default' : 'pointer') +
+                ';background:' +
+                (giftEquipped ? 'rgba(52,211,153,0.2)' : '#ffffff') +
+                ';color:' +
+                (giftEquipped ? '#6EE7B7' : '#0F172A') +
+                ';border:' +
+                (giftEquipped ? '1px solid rgba(52,211,153,0.45)' : '0') +
+                '">' +
+                (giftEquipped ? 'Equipped' : 'Equip') +
+                '</button></div>';
+            }
+
+            bodyHtml +=
+              '<div class="stack-10">' +
+              '<button type="button" class="btn-emerald" data-start="true" data-action="next-level">' +
+              '<span>Next Level</span>' +
+              iconSvg('arrow-right', 18) +
+              '</button>' +
+              '<div class="grid-2">' +
+              '<button type="button" class="btn-secondary" data-action="restart-level">Replay Level</button>' +
+              '<button type="button" class="btn-secondary" data-action="go-home">Back to Home</button>' +
+              '</div></div>';
+          } else {
+            bodyHtml +=
+              '<div class="grid-2" style="margin-bottom:16px">' +
+              '<div class="panel-box" style="margin-bottom:0;padding:12px">' +
+              '<div style="font-size:12px;color:#94A3B8;margin-bottom:2px">Level</div>' +
+              '<div class="mono-tabular" style="font-size:18px;font-weight:800;color:#fff">' +
+              state.levelConfig.level +
+              '</div></div>' +
+              '<div class="panel-box" style="margin-bottom:0;padding:12px">' +
+              '<div style="font-size:12px;color:#94A3B8;margin-bottom:2px">Lives</div>' +
+              '<div class="mono-tabular" style="font-size:18px;font-weight:800;color:#fff">' +
+              state.lives + '/' + MAX_LIVES +
+              '</div></div></div>' +
+              '<div class="stack-10">' +
+              '<button type="button" class="btn-primary" data-start="true" data-action="restart-level">' +
+              iconSvg('restart', 18) +
+              '<span>Try again</span></button>' +
+              '<button type="button" class="btn-secondary" data-action="go-home" style="width:100%">Back to Home</button>' +
+              '</div>';
+          }
+
+          return (
+            '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="outcome-title">' +
+            '<div class="modal-card compact-card">' +
+            '<div class="outcome-badge ' + (isWin ? 'win' : 'lose') + '">' +
+            iconSvg(isWin ? 'check-circle' : 'heart-crack', 30) +
+            '</div>' +
+            '<h2 id="outcome-title" class="outcome-title">' +
+            (isWin ? 'Level complete!' : 'Try again') +
+            '</h2>' +
+            '<p class="outcome-desc">' +
+            (isWin
+              ? 'Level ' + state.levelConfig.level + ' cleared with ' + state.lives + ' of ' + MAX_LIVES + ' lives left.'
+              : 'All 3 lives were lost on blocked paths. Reset the board and try again.') +
+            '</p>' +
+            bodyHtml +
+            '</div></div>'
+          );
+        }
+
+        function renderDailyModal() {
+          if (!state.showDailyModal) return '';
+          var s = state.progress.streak;
+          var goal = s.goalDays;
+          var completedToday = Math.min(DAILY_MISSION_TARGET_LEVELS, s.todayLevelsCompleted);
+          var goalDone = goal !== null && s.currentStreak >= goal;
+
+          var content = '';
+          if (goal === null || goalDone) {
+            content += goalDone
+              ? '<div style="margin-bottom:14px;padding:14px;border-radius:16px;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.35);text-align:center">' +
+                '<div style="font-size:14px;font-weight:800;color:#6EE7B7;margin-bottom:4px">' +
+                goal + '-Day Goal Completed!</div>' +
+                '<div style="font-size:12px;color:#E2E8F0">Pick a new streak goal below to keep climbing!</div></div>'
+              : '';
+            content += '<p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#E2E8F0">Choose your streak goal:</p>';
+            content += '<div class="grid-2">';
+            ALLOWED_STREAK_GOALS.forEach(function (days) {
+              var badge = BADGE_DEFINITIONS.find(function (b) { return b.daysRequired === days; });
+              content +=
+                '<button type="button" data-action="select-streak-goal" data-days="' +
+                days +
+                '" style="min-height:66px;padding:12px;border-radius:16px;background:#16233F;border:1px solid rgba(51,65,85,0.7);text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer">' +
+                '<span class="mono-tabular" style="font-size:16px;font-weight:800;color:#fff">' +
+                days + ' Days</span>' +
+                '<span style="font-size:12px;font-weight:700;color:' +
+                (badge ? badge.primaryColor : '#38BDF8') +
+                '">' +
+                (badge ? badge.name + ' Badge · +' + badge.bonusCoins : '') +
+                '</span></button>';
+            });
+            content += '</div>';
+          } else {
+            var calendarCells = '';
+            for (var i = 0; i < goal; i++) {
+              var dayNum = i + 1;
+              var done = dayNum <= s.currentStreak;
+              var isNext = !done && dayNum === s.currentStreak + 1 && !s.dailyMissionClaimedToday;
+              calendarCells +=
+                '<div class="calendar-day mono-tabular' +
+                (done ? ' done' : isNext ? ' next' : '') +
+                '" title="Day ' + dayNum + '">' +
+                (done ? iconSvg('check', 13) : dayNum) +
+                '</div>';
+            }
+            content +=
+              '<div class="panel-box">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+              '<span style="font-size:14px;font-weight:800;color:#fff">Today\'s Mission</span>' +
+              '<span class="mono-tabular" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:#FCD34D">' +
+              svgCoin(14) + '+' + DAILY_MISSION_COINS_REWARD + '</span></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#CBD5E1;margin-bottom:8px">' +
+              '<span>' +
+              (s.dailyMissionClaimedToday
+                ? 'Completed for today!'
+                : 'Complete ' + DAILY_MISSION_TARGET_LEVELS + ' levels') +
+              '</span>' +
+              '<span class="mono-tabular" style="font-weight:800;color:#fff">' +
+              completedToday + ' / ' + DAILY_MISSION_TARGET_LEVELS + '</span></div>' +
+              '<div style="width:100%;height:12px;border-radius:999px;background:#17243E;overflow:hidden">' +
+              '<div style="height:100%;transition:width 250ms;background:' +
+              (s.dailyMissionClaimedToday ? '#34D399' : '#38BDF8') +
+              ';width:' + ((completedToday / DAILY_MISSION_TARGET_LEVELS) * 100).toFixed(0) + '%"></div></div></div>' +
+              '<div class="panel-box">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:800;color:#fff">' +
+              '<span style="color:#FBBF24;display:inline-flex">' + iconSvg('flame', 16) + '</span>' +
+              '<span>Streak Calendar</span></span>' +
+              '<span data-testid="streak-days-progress" class="mono-tabular" style="font-size:12px;font-weight:800;color:#7DD3FC">' +
+              s.currentStreak + ' / ' + goal + ' days</span></div>' +
+              '<div data-testid="streak-calendar-grid" class="calendar-grid">' +
+              calendarCells +
+              '</div></div>' +
+              '<div class="stack-10">' +
+              '<button type="button" class="btn-primary" data-action="daily-play">' +
+              iconSvg('play', 17) +
+              '<span>' +
+              (s.dailyMissionClaimedToday ? 'Keep Playing' : 'Play to Complete Mission') +
+              '</span></button>' +
+              (s.dailyMissionClaimedToday
+                ? '<button type="button" class="btn-secondary" data-action="close-modals" style="width:100%">Back to Home</button>'
+                : '') +
+              '</div>';
+          }
+
+          return (
+            '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="daily-title">' +
+            '<div class="modal-card">' +
+            '<div class="modal-header">' +
+            '<div class="modal-header-left">' +
+            '<div class="modal-icon-box" style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.32);color:#FCD34D">' +
+            iconSvg('calendar', 20) +
+            '</div>' +
+            '<div><h2 id="daily-title" class="modal-title">Daily Challenge</h2>' +
+            '<p class="modal-subtitle">Complete 3 levels each day</p></div></div>' +
+            '<button type="button" class="icon-btn" data-action="close-modals" aria-label="Close daily challenge">' +
+            iconSvg('x', 18) +
+            '</button></div>' +
+            '<div class="modal-body-scroll">' + content + '</div>' +
+            '</div></div>'
+          );
+        }
+
+        function renderMissedStreakModal() {
+          if (!state.missedDayPromptOpen) return '';
+          return (
+            '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="missed-title">' +
+            '<div class="modal-card compact-card" style="border-color:rgba(251,191,36,0.4)">' +
+            '<div class="outcome-badge" style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.35);color:#FCD34D">' +
+            iconSvg('flame', 32) +
+            '</div>' +
+            '<h2 id="missed-title" class="outcome-title" style="font-size:20px">You missed a day! Keep your streak alive.</h2>' +
+            '<p class="outcome-desc">Your <strong class="mono-tabular" style="color:#FCD34D">' +
+            state.progress.streak.currentStreak +
+            '-day</strong> streak is waiting. Restore it right now for free!</p>' +
+            '<div class="stack-10">' +
+            '<button type="button" class="btn-amber" data-action="save-streak">' +
+            iconSvg('flame', 18) +
+            '<span>Save Streak Free</span></button>' +
+            '<button type="button" class="btn-secondary" data-action="refuse-streak" style="width:100%">' +
+            iconSvg('restart', 16) +
+            '<span>No thanks (Reset to 0)</span></button>' +
+            '</div></div></div>'
+          );
+        }
+
+        function renderBadgeMedalSvg(badge, earned, sizePx) {
+          return (
+            '<svg width="' +
+            sizePx +
+            '" height="' +
+            sizePx +
+            '" viewBox="0 0 64 64" aria-hidden="true">' +
+            '<circle cx="32" cy="32" r="28" fill="' +
+            (earned ? '#172542' : '#0E1729') +
+            '" stroke="' +
+            (earned ? badge.primaryColor : '#334155') +
+            '" stroke-width="3"/>' +
+            '<polygon points="32,12 38,24 51,26 41,35 44,48 32,42 20,48 23,35 13,26 26,24" fill="' +
+            (earned ? badge.primaryColor : '#334155') +
+            '" stroke="' +
+            (earned ? badge.secondaryColor : '#475569') +
+            '" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+          );
+        }
+
+        function renderBadgesModal() {
+          if (!state.showBadgesModal) return '';
+          var earned = state.progress.badges;
+          var cards = BADGE_DEFINITIONS.map(function (badge) {
+            var isEarned = earned.indexOf(badge.id) !== -1;
+            return (
+              '<div data-badge-id="' +
+              badge.id +
+              '" data-earned="' +
+              (isEarned ? 'true' : 'false') +
+              '" class="badge-card' +
+              (isEarned ? ' earned' : '') +
+              '">' +
+              '<div style="position:relative;margin-bottom:8px">' +
+              renderBadgeMedalSvg(badge, isEarned, 56) +
+              (!isEarned
+                ? '<div style="position:absolute;bottom:-3px;right:-3px;width:22px;height:22px;border-radius:999px;background:#1E293B;border:1px solid #475569;display:flex;align-items:center;justify-content:center;color:#94A3B8">' +
+                  iconSvg('lock', 12) +
+                  '</div>'
+                : '') +
+              '</div>' +
+              '<div style="font-size:14px;font-weight:800;color:' +
+              (isEarned ? badge.primaryColor : '#94A3B8') +
+              '">' +
+              badge.name +
+              '</div>' +
+              '<div class="mono-tabular" style="font-size:12px;color:#94A3B8;margin:2px 0 6px">' +
+              badge.daysRequired +
+              ' Days</div>' +
+              '<span style="font-size:11px;font-weight:700;color:#CBD5E1">' +
+              (isEarned ? 'Earned' : 'Locked') +
+              '</span></div>'
+            );
+          }).join('');
+
+          return (
+            '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="badges-title">' +
+            '<div class="modal-card">' +
+            '<div class="modal-header">' +
+            '<div class="modal-header-left">' +
+            '<div class="modal-icon-box" style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.32);color:#FCD34D">' +
+            iconSvg('award', 20) +
+            '</div>' +
+            '<div><h2 id="badges-title" class="modal-title">Streak Badges</h2>' +
+            '<p class="modal-subtitle tabular-nums">' +
+            earned.length +
+            ' / ' +
+            BADGE_DEFINITIONS.length +
+            ' Earned · Best Streak ' +
+            state.progress.streak.longestStreak +
+            'd</p></div></div>' +
+            '<button type="button" class="icon-btn" data-action="close-modals" aria-label="Close badges">' +
+            iconSvg('x', 18) +
+            '</button></div>' +
+            '<div class="modal-body-scroll"><div class="grid-2">' +
+            cards +
+            '</div></div></div></div>'
+          );
+        }
+
+        function renderBadgeCelebrationModal() {
+          var badges = state.celebratingBadges.badges;
+          if (!badges || badges.length === 0) return '';
+          var latestId = badges[badges.length - 1];
+          var badge =
+            BADGE_DEFINITIONS.find(function (b) { return b.id === latestId; }) ||
+            BADGE_DEFINITIONS[0];
+
+          return (
+            '<div class="modal-backdrop z-top" role="dialog" aria-modal="true" aria-labelledby="celebration-title">' +
+            '<div class="modal-card compact-card" style="border-color:rgba(251,191,36,0.5)">' +
+            '<div style="position:relative;width:90px;height:90px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center">' +
+            '<div class="animate-ping-slow" style="position:absolute;inset:0;border-radius:999px;background:' +
+            badge.primaryColor +
+            '"></div>' +
+            '<div style="position:relative;z-index:2">' +
+            renderBadgeMedalSvg(badge, true, 78) +
+            '</div></div>' +
+            '<div style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#FCD34D;margin-bottom:6px">' +
+            iconSvg('sparkles', 15) +
+            '<span>Badge Unlocked!</span></div>' +
+            '<h2 id="celebration-title" class="outcome-title">' +
+            badge.name +
+            ' Streak Badge</h2>' +
+            '<p class="outcome-desc">' +
+            badge.description +
+            '</p>' +
+            (state.celebratingBadges.bonusCoins > 0
+              ? '<div class="mono-tabular" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.38);color:#FCD34D;font-weight:800;font-size:14px;margin-bottom:18px">' +
+                svgCoin(16) +
+                '<span>+' + state.celebratingBadges.bonusCoins + ' Bonus Coins</span></div>'
+              : '') +
+            '<button type="button" class="btn-primary" data-action="close-celebration">Awesome!</button>' +
+            '</div></div>'
+          );
+        }
+
+        function renderSkinPreviewSvg(skin) {
+          var c1 = skin.gradientColors[0] || skin.palette[0];
+          var cLast = skin.gradientColors[skin.gradientColors.length - 1] || c1;
+          var gradId = 'shop-grad-' + skin.id;
+          var shaftW = 8 * skin.thicknessScale;
+          var dashArray = getShaftDashArray(skin.lineStyle, shaftW);
+          var animClass = skin.patternOrAnimation === 'pulse' ? 'animate-skin-pulse' : '';
+          var shimmerClass = skin.patternOrAnimation === 'shimmer' ? 'animate-skin-shimmer' : '';
+          var stops = skin.gradientColors
+            .map(function (col, idx) {
+              return (
+                '<stop offset="' +
+                ((idx / Math.max(1, skin.gradientColors.length - 1)) * 100).toFixed(0) +
+                '%" stop-color="' +
+                col +
+                '"/>'
+              );
+            })
+            .join('');
+          var glowColor =
+            skin.outerGlowColor && skin.outerGlowColor !== 'self'
+              ? skin.outerGlowColor
+              : c1;
+
+          return (
+            '<svg viewBox="0 0 120 52" class="skin-preview-svg" aria-hidden="true">' +
+            '<defs><linearGradient id="' +
+            gradId +
+            '" x1="0%" y1="0%" x2="100%" y2="0%">' +
+            stops +
+            '</linearGradient></defs>' +
+            '<g class="' + animClass + '">' +
+            (skin.lineStyle === 'glowing'
+              ? '<path d="M 16 36 L 16 20 Q 16 14 22 14 L 92 14" fill="none" stroke="' +
+                glowColor +
+                '" stroke-width="' +
+                (shaftW + 6).toFixed(1) +
+                '" stroke-linecap="round" opacity="0.28"/>'
+              : '') +
+            '<path d="M 16 36 L 16 20 Q 16 14 22 14 L 92 14" fill="none" stroke="' +
+            skin.outlineColor +
+            '" stroke-width="' +
+            (shaftW + 3.5).toFixed(1) +
+            '" stroke-linecap="round" opacity="0.65"/>' +
+            '<path d="M 16 36 L 16 20 Q 16 14 22 14 L 92 14" fill="none" stroke="url(#' +
+            gradId +
+            ')" stroke-width="' +
+            shaftW.toFixed(1) +
+            '" stroke-linecap="round"' +
+            (dashArray ? ' stroke-dasharray="' + dashArray + '"' : '') +
+            '/>' +
+            (skin.lineStyle !== 'dotted'
+              ? '<path d="M 16 36 L 16 20 Q 16 14 22 14 L 92 14" fill="none" stroke="' +
+                skin.spineColor +
+                '" stroke-width="' +
+                Math.max(1.8, shaftW * 0.28).toFixed(1) +
+                '" stroke-linecap="round"' +
+                (skin.spineDash || skin.patternOrAnimation === 'shimmer'
+                  ? ' stroke-dasharray="' + (skin.spineDash || '8 6') + '"'
+                  : '') +
+                ' opacity="' +
+                skin.spineOpacity +
+                '" class="' +
+                shimmerClass +
+                '"/>'
+              : '') +
+            '<g transform="translate(94, 14)">' +
+            renderArrowheadSvg(skin.arrowheadShape, 9.5 * skin.thicknessScale, cLast, skin.outlineColor) +
+            '</g></g></svg>'
+          );
+        }
+
+        function renderShopModal() {
+          if (!state.showShopModal) return '';
+          var p = state.progress;
+          var visibleSkins = getSkinBatch(1, state.shopLoadedCount);
+          var canAffordRandom = p.coins >= RANDOM_SKIN_PRICE;
+
+          var cardsHtml = visibleSkins
+            .map(function (skin) {
+              var isUnlocked = p.unlockedSkins.indexOf(skin.id) !== -1;
+              var isSelected = p.activeSkin === skin.id;
+              var canAfford = p.coins >= skin.priceCoins;
+
+              var actionHtml = '';
+              if (isUnlocked) {
+                actionHtml =
+                  '<button type="button" data-action="select-skin" data-skin-id="' +
+                  skin.id +
+                  '" ' +
+                  (isSelected ? 'disabled' : '') +
+                  ' style="width:100%;min-height:44px;border-radius:12px;font-weight:800;font-size:12px;cursor:' +
+                  (isSelected ? 'default' : 'pointer') +
+                  ';background:' +
+                  (isSelected ? 'rgba(56,189,248,0.18)' : '#38BDF8') +
+                  ';color:' +
+                  (isSelected ? '#7DD3FC' : '#08101E') +
+                  ';border:' +
+                  (isSelected ? '1px solid rgba(56,189,248,0.4)' : '0') +
+                  '">' +
+                  (isSelected ? 'Selected' : 'Select Skin') +
+                  '</button>';
+              } else {
+                actionHtml =
+                  '<div class="grid-2">' +
+                  '<button type="button" data-action="buy-skin" data-skin-id="' +
+                  skin.id +
+                  '" ' +
+                  (!canAfford ? 'disabled' : '') +
+                  ' style="min-height:44px;border-radius:12px;font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:' +
+                  (canAfford ? 'pointer' : 'not-allowed') +
+                  ';background:' +
+                  (canAfford ? '#FBBF24' : '#1E293B') +
+                  ';color:' +
+                  (canAfford ? '#1A1002' : '#64748B') +
+                  '">' +
+                  svgCoin(14) +
+                  '<span class="mono-tabular">' + skin.priceCoins + '</span></button>' +
+                  '<button type="button" class="btn-free-unlock" data-action="unlock-skin-free" data-skin-id="' +
+                  skin.id +
+                  '">' +
+                  iconSvg('sparkles', 14) +
+                  '<span>Free Unlock</span></button>' +
+                  '</div>';
+              }
+
+              return (
+                '<div class="skin-card' +
+                (isSelected ? ' active' : '') +
+                '" data-skin-id="' +
+                skin.id +
+                '" data-style-number="' +
+                skin.styleNumber +
+                '">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+                '<span style="font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">#' +
+                skin.styleNumber +
+                ' · ' +
+                escapeHtml(skin.name) +
+                '</span>' +
+                (isSelected
+                  ? '<span style="font-size:11px;font-weight:700;color:#7DD3FC;display:inline-flex;align-items:center;gap:3px;flex-shrink:0">' +
+                    iconSvg('check', 13) +
+                    'Active</span>'
+                  : '') +
+                '</div>' +
+                renderSkinPreviewSvg(skin) +
+                '<p style="margin:0;font-size:11.5px;color:#94A3B8;text-transform:capitalize">' +
+                escapeHtml(skin.description) +
+                '</p>' +
+                actionHtml +
+                '</div>'
+              );
+            })
+            .join('');
+
+          return (
+            '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shop-title">' +
+            '<div class="modal-card shop-card">' +
+            '<div class="modal-header">' +
+            '<div class="modal-header-left">' +
+            '<div class="modal-icon-box" style="background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.32);color:#7DD3FC">' +
+            iconSvg('palette', 20) +
+            '</div>' +
+            '<div><h2 id="shop-title" class="modal-title">Arrow Shop</h2>' +
+            '<p class="modal-subtitle tabular-nums">' +
+            p.unlockedSkins.length +
+            ' Unlocked · Infinite Styles</p></div></div>' +
+            '<div style="display:flex;align-items:center;gap:8px">' +
+            '<div class="coin-pill tabular-nums">' + svgCoin(14) + '<span>' + p.coins + '</span></div>' +
+            '<button type="button" class="icon-btn" data-action="close-modals" aria-label="Close shop">' +
+            iconSvg('x', 18) +
+            '</button></div></div>' +
+            '<div style="margin-bottom:10px;flex-shrink:0">' +
+            '<button type="button" data-testid="random-skin-button" data-action="buy-random-skin" ' +
+            (!canAffordRandom ? 'disabled' : '') +
+            ' style="width:100%;min-height:46px;padding:0 16px;border-radius:14px;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;cursor:' +
+            (canAffordRandom ? 'pointer' : 'not-allowed') +
+            ';background:' +
+            (canAffordRandom ? '#38BDF8' : '#16233F') +
+            ';color:' +
+            (canAffordRandom ? '#08101E' : '#64748B') +
+            ';border:' +
+            (canAffordRandom ? '0' : '1px solid #1E293B') +
+            '">' +
+            '<span style="display:inline-flex;align-items:center;gap:8px">' +
+            iconSvg('shuffle', 16) +
+            '<span>Random Skin</span></span>' +
+            '<span class="mono-tabular" style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px">' +
+            svgCoin(14) + '<span>' + RANDOM_SKIN_PRICE + '</span></span></button>' +
+            (state.shopNotice
+              ? '<div role="status" style="margin-top:8px;padding:8px 12px;border-radius:10px;background:rgba(52,211,153,0.15);border:1px solid rgba(52,211,153,0.4);color:#6EE7B7;font-size:12px;font-weight:700;text-align:center">' +
+                escapeHtml(state.shopNotice) +
+                '</div>'
+              : '') +
+            '</div>' +
+            '<div id="shop-scroll-grid" data-testid="shop-scroll-grid" class="shop-grid">' +
+            cardsHtml +
+            '<div id="shop-scroll-sentinel" data-testid="shop-scroll-sentinel" style="grid-column:1 / -1;padding:10px 0;text-align:center;font-size:12px;color:#64748B">Loading more arrow styles...</div>' +
+            '</div></div></div>'
+          );
+        }
+
+        function renderLevelPickerModal() {
+          if (!state.showLevelPicker) return '';
+          var p = state.progress;
+          var maxBound = Math.ceil((p.highestUnlockedLevel + 4) / 4) * 4;
+          var visibleCount = Math.min(maxBound, state.pickerLimit);
+          var tiles = '';
+          for (var lvl = 1; lvl <= visibleCount; lvl++) {
+            var locked = lvl > p.highestUnlockedLevel;
+            var completed = p.completedLevels.indexOf(lvl) !== -1;
+            var isCurrent = lvl === p.currentLevel;
+            tiles +=
+              '<button type="button" data-action="pick-level" data-level="' +
+              lvl +
+              '" ' +
+              (locked ? 'disabled' : '') +
+              ' aria-label="' +
+              (locked ? 'Level ' + lvl + ' locked' : 'Play level ' + lvl) +
+              '" class="level-tile mono-tabular' +
+              (isCurrent ? ' current' : completed ? ' completed' : '') +
+              '">' +
+              (locked ? iconSvg('lock', 15) : lvl) +
+              '</button>';
+          }
+
+          return (
+            '<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="picker-title">' +
+            '<div class="modal-card">' +
+            '<div class="modal-header">' +
+            '<h2 id="picker-title" class="modal-title">Select Level</h2>' +
+            '<button type="button" class="icon-btn" data-action="close-modals" aria-label="Close level selector">' +
+            iconSvg('x', 18) +
+            '</button></div>' +
+            '<form id="jump-level-form" class="jump-form">' +
+            '<input id="jump-level-input" type="number" min="1" max="' +
+            p.highestUnlockedLevel +
+            '" value="' +
+            escapeHtml(state.jumpInput) +
+            '" aria-label="Jump to level number" placeholder="1 – ' +
+            p.highestUnlockedLevel +
+            '" class="jump-input mono-tabular"/>' +
+            '<button type="submit" style="min-height:44px;padding:0 18px;border-radius:12px;background:#38BDF8;color:#08101E;font-weight:800;font-size:14px;cursor:pointer">Go</button>' +
+            '</form>' +
+            '<div id="level-picker-grid" class="level-picker-grid">' +
+            tiles +
+            '</div></div></div>'
+          );
+        }
+
+        function render() {
+          syncBodyDataset();
+
+          // Preserve scroll offsets across modal re-renders
+          var prevShopScroll = 0;
+          var shopGridEl = document.getElementById('shop-scroll-grid');
+          if (shopGridEl) prevShopScroll = shopGridEl.scrollTop;
+
+          var prevPickerScroll = 0;
+          var pickerGridEl = document.getElementById('level-picker-grid');
+          if (pickerGridEl) prevPickerScroll = pickerGridEl.scrollTop;
+
+          var baseView = state.phase === 'title' ? renderTitleScreen() : renderGameScreen();
+          var modals =
+            renderOutcomeModal() +
+            renderDailyModal() +
+            renderShopModal() +
+            renderBadgesModal() +
+            renderMissedStreakModal() +
+            renderBadgeCelebrationModal() +
+            renderLevelPickerModal();
+
+          appEl.innerHTML = baseView + modals;
+
+          // Restore scroll positions & attach infinite scroll observers
+          var newShopGrid = document.getElementById('shop-scroll-grid');
+          if (newShopGrid) {
+            newShopGrid.scrollTop = prevShopScroll;
+            newShopGrid.addEventListener('scroll', function () {
+              if (newShopGrid.scrollHeight - newShopGrid.scrollTop - newShopGrid.clientHeight < 180) {
+                state.shopLoadedCount += SHOP_BATCH_SIZE;
+                render();
+              }
+            });
+          }
+
+          var newPickerGrid = document.getElementById('level-picker-grid');
+          if (newPickerGrid) {
+            newPickerGrid.scrollTop = prevPickerScroll;
+            newPickerGrid.addEventListener('scroll', function () {
+              var maxBound = Math.ceil((state.progress.highestUnlockedLevel + 4) / 4) * 4;
+              if (
+                state.pickerLimit < maxBound &&
+                newPickerGrid.scrollHeight - newPickerGrid.scrollTop - newPickerGrid.clientHeight < 60
+              ) {
+                state.pickerLimit = Math.min(maxBound, state.pickerLimit + 20);
+                render();
+              }
+            });
+          }
+
+          var jumpForm = document.getElementById('jump-level-form');
+          var jumpInput = document.getElementById('jump-level-input');
+          if (jumpInput) {
+            jumpInput.addEventListener('input', function (e) {
+              state.jumpInput = e.target.value;
+            });
+          }
+          if (jumpForm) {
+            jumpForm.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var parsed = Math.floor(Number(state.jumpInput));
+              if (
+                Number.isFinite(parsed) &&
+                parsed >= 1 &&
+                parsed <= state.progress.highestUnlockedLevel
+              ) {
+                state.showLevelPicker = false;
+                startLevel(parsed);
+              }
+            });
+          }
+        }
+
+        /* =========================================================
+         * 11. EVENT DELEGATION (Touch, Mouse & Keyboard)
+         * ========================================================= */
+        appEl.addEventListener('click', function (e) {
+          var arrowGroup = e.target.closest('g[data-arrow-id]');
+          if (arrowGroup && arrowGroup.getAttribute('data-sliding') !== 'true') {
+            var arrowId = arrowGroup.getAttribute('data-arrow-id');
+            if (arrowId) handleTapArrow(arrowId);
+            return;
+          }
+
+          var btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          var action = btn.getAttribute('data-action');
+
+          switch (action) {
+            case 'toggle-mute':
+              toggleMute();
+              break;
+            case 'start-current':
+              startLevel(state.progress.currentLevel);
+              break;
+            case 'go-home':
+              goHome();
+              break;
+            case 'restart-level':
+              startLevel(state.levelConfig.level);
+              break;
+            case 'next-level':
+              startLevel(state.levelConfig.level + 1);
+              break;
+            case 'hint':
+              triggerHint();
+              break;
+            case 'equip-gift': {
+              var giftId = btn.getAttribute('data-skin-id');
+              if (giftId && state.progress.unlockedSkins.indexOf(giftId) !== -1) {
+                updateProgress(function (prev) {
+                  return Object.assign({}, prev, { activeSkin: giftId });
+                });
+                render();
+              }
+              break;
+            }
+            case 'open-daily':
+              state.showDailyModal = true;
+              render();
+              break;
+            case 'select-streak-goal': {
+              var days = Number(btn.getAttribute('data-days'));
+              if (ALLOWED_STREAK_GOALS.indexOf(days) !== -1) {
+                var todayStr = getLocalDateString();
+                updateProgress(function (prev) {
+                  var synced = syncStreakForToday(prev.streak, todayStr).streak;
+                  var done = synced.goalDays !== null && synced.currentStreak >= synced.goalDays;
+                  var nextStreakNum =
+                    done && days <= synced.currentStreak ? 0 : synced.currentStreak;
+                  return Object.assign({}, prev, {
+                    streak: Object.assign({}, synced, {
+                      goalDays: days,
+                      currentStreak: nextStreakNum,
+                    }),
+                  });
+                });
+                render();
+              }
+              break;
+            }
+            case 'daily-play':
+              state.showDailyModal = false;
+              startLevel(state.progress.currentLevel);
+              break;
+            case 'save-streak': {
+              var t = getLocalDateString();
+              updateProgress(function (prev) {
+                return Object.assign({}, prev, { streak: saveStreakRescue(prev.streak, t) });
+              });
+              state.missedDayPromptOpen = false;
+              render();
+              break;
+            }
+            case 'refuse-streak': {
+              var t2 = getLocalDateString();
+              updateProgress(function (prev) {
+                return Object.assign({}, prev, { streak: resetStreakAfterMiss(prev.streak, t2) });
+              });
+              state.missedDayPromptOpen = false;
+              render();
+              break;
+            }
+            case 'open-shop':
+              state.showShopModal = true;
+              state.shopLoadedCount = SHOP_BATCH_SIZE;
+              state.shopNotice = '';
+              render();
+              break;
+            case 'select-skin': {
+              var sid = btn.getAttribute('data-skin-id');
+              if (sid && state.progress.unlockedSkins.indexOf(sid) !== -1) {
+                updateProgress(function (prev) {
+                  return Object.assign({}, prev, { activeSkin: sid });
+                });
+                render();
+              }
+              break;
+            }
+            case 'buy-skin': {
+              var bId = btn.getAttribute('data-skin-id');
+              var bSkin = getSkinById(bId);
+              if (
+                state.progress.unlockedSkins.indexOf(bSkin.id) === -1 &&
+                state.progress.coins >= bSkin.priceCoins
+              ) {
+                updateProgress(function (prev) {
+                  return Object.assign({}, prev, {
+                    coins: prev.coins - bSkin.priceCoins,
+                    unlockedSkins: prev.unlockedSkins.concat([bSkin.id]),
+                    activeSkin: bSkin.id,
+                  });
+                });
+                render();
+              }
+              break;
+            }
+            case 'unlock-skin-free': {
+              var uId = btn.getAttribute('data-skin-id');
+              var uSkin = getSkinById(uId);
+              updateProgress(function (prev) {
+                var unlocked =
+                  prev.unlockedSkins.indexOf(uSkin.id) === -1
+                    ? prev.unlockedSkins.concat([uSkin.id])
+                    : prev.unlockedSkins;
+                return Object.assign({}, prev, {
+                  unlockedSkins: unlocked,
+                  activeSkin: uSkin.id,
+                });
+              });
+              state.shopNotice = 'Unlocked & equipped "' + uSkin.name + '"!';
+              render();
+              break;
+            }
+            case 'buy-random-skin': {
+              if (state.progress.coins < RANDOM_SKIN_PRICE) break;
+              var picked = pickRandomNewSkin(state.progress.unlockedSkins);
+              updateProgress(function (prev) {
+                var unlocked =
+                  prev.unlockedSkins.indexOf(picked.id) === -1
+                    ? prev.unlockedSkins.concat([picked.id])
+                    : prev.unlockedSkins;
+                return Object.assign({}, prev, {
+                  coins: prev.coins - RANDOM_SKIN_PRICE,
+                  unlockedSkins: unlocked,
+                  activeSkin: picked.id,
+                });
+              });
+              state.shopNotice = 'Unlocked & equipped "' + picked.name + '"!';
+              if (picked.styleNumber > state.shopLoadedCount) {
+                state.shopLoadedCount =
+                  Math.ceil(picked.styleNumber / SHOP_BATCH_SIZE) * SHOP_BATCH_SIZE;
+              }
+              render();
+              break;
+            }
+            case 'open-badges':
+              state.showBadgesModal = true;
+              render();
+              break;
+            case 'close-celebration':
+              state.celebratingBadges = { badges: [], bonusCoins: 0 };
+              render();
+              break;
+            case 'open-level-picker':
+              state.showLevelPicker = true;
+              state.pickerLimit = 20;
+              state.jumpInput = String(state.progress.currentLevel);
+              render();
+              break;
+            case 'pick-level': {
+              var lv = Number(btn.getAttribute('data-level'));
+              if (lv >= 1 && lv <= state.progress.highestUnlockedLevel) {
+                state.showLevelPicker = false;
+                startLevel(lv);
+              }
+              break;
+            }
+            case 'close-modals':
+              state.showDailyModal = false;
+              state.showShopModal = false;
+              state.showBadgesModal = false;
+              state.showLevelPicker = false;
+              render();
+              break;
+          }
+        });
+
+        // Keyboard support (arrows, Escape, title Start)
+        window.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (
+              state.showDailyModal ||
+              state.showShopModal ||
+              state.showBadgesModal ||
+              state.showLevelPicker
+            ) {
+              state.showDailyModal = false;
+              state.showShopModal = false;
+              state.showBadgesModal = false;
+              state.showLevelPicker = false;
+              render();
+              return;
+            }
+          }
+          if (e.key === 'Enter' || e.key === ' ') {
+            var arrowGroup = document.activeElement && document.activeElement.closest
+              ? document.activeElement.closest('g[data-arrow-id]')
+              : null;
+            if (arrowGroup && arrowGroup.getAttribute('data-sliding') !== 'true') {
+              e.preventDefault();
+              var aid = arrowGroup.getAttribute('data-arrow-id');
+              if (aid) handleTapArrow(aid);
+              return;
+            }
+            if (
+              state.phase === 'title' &&
+              !state.showLevelPicker &&
+              !state.showDailyModal &&
+              !state.showShopModal &&
+              !state.showBadgesModal &&
+              document.activeElement === document.body
+            ) {
+              e.preventDefault();
+              startLevel(state.progress.currentLevel);
+            }
+          }
+        });
+
+        // Re-sync local day rollover when window regains focus
+        function checkDayRollover() {
+          var today = getLocalDateString();
+          var synced = syncStreakForToday(state.progress.streak, today);
+          var changed =
+            synced.streak.lastActiveDate !== state.progress.streak.lastActiveDate ||
+            synced.streak.todayLevelsCompleted !== state.progress.streak.todayLevelsCompleted ||
+            synced.missedDayNeedsPrompt;
+          if (synced.missedDayNeedsPrompt) state.missedDayPromptOpen = true;
+          if (changed) {
+            updateProgress(function (prev) {
+              return Object.assign({}, prev, { streak: synced.streak });
+            });
+            render();
+          }
+        }
+        window.addEventListener('focus', checkDayRollover);
+        document.addEventListener('visibilitychange', checkDayRollover);
+
+        // Support ?autostart=1 for automated quick entry
+        try {
+          var params = new URLSearchParams(window.location.search);
+          if (params.get('autostart') === '1') {
+            startLevel(state.progress.currentLevel);
+            return;
+          }
+        } catch (_err) {}
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
